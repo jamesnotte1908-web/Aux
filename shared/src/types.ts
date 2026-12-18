@@ -130,7 +130,6 @@ export interface RoundView {
   skipVotes: number;
   skipNeeded: number;
   youVotedSkip: boolean;
-  skipsLeft: number;
   submittedCount: number;
   yourSubmission: Song | null;
   listen: ListenView | null;

@@ -60,7 +60,7 @@ class SimPlayer {
     if (!r) return;
     const key = (k: string) => `${r.number}:${k}`;
 
-    if (st.phase === 'prompt' && this.opts.skipper && r.skipsLeft > 1 && !r.youVotedSkip && !this.acted.has(key('skip'))) {
+    if (st.phase === 'prompt' && this.opts.skipper && !r.youVotedSkip && !this.acted.has(key('skip'))) {
       this.acted.add(key('skip'));
       void emit(this.socket, 'prompt:skip');
     }

@@ -47,7 +47,6 @@ export function Prompt({ state }: { state: ClientState }) {
         <button
           type="button"
           onClick={() => void send('prompt:skip')}
-          disabled={r.skipsLeft <= 0}
           aria-pressed={r.youVotedSkip}
           className={cx(
             'flex min-h-14 w-full items-center justify-center gap-2 rounded-full border font-bold transition-[transform,background-color] duration-150 active:scale-[0.97] disabled:opacity-35',
@@ -55,11 +54,7 @@ export function Prompt({ state }: { state: ClientState }) {
           )}
         >
           <IconSkip width={18} height={18} />
-          {r.skipsLeft <= 0
-            ? 'No skips left this round'
-            : r.youVotedSkip
-              ? `Voted to skip (${more} more needed)`
-              : `Skip prompt (${more} more needed)`}
+          {r.youVotedSkip ? `Voted to skip (${more} more needed)` : `Skip prompt (${more} more needed)`}
         </button>
       </div>
     </div>

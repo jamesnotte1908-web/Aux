@@ -4,7 +4,6 @@ import {
   DURATIONS,
   JUDGING_MODES,
   MAX_PLAYERS,
-  MAX_PROMPT_SKIPS,
   MIN_PLAYERS,
   PUBLIC_MIN_HUMANS,
   REACTIONS,
@@ -50,7 +49,6 @@ interface RoundState {
   prompt: Prompt;
   vibe: Vibe;
   skipVotes: Set<string>;
-  skipsUsed: number;
   participants: string[];
   isSuddenDeath: boolean;
   submissions: Map<string, Song>;
@@ -474,7 +472,6 @@ export class Room {
       prompt,
       vibe,
       skipVotes: new Set(),
-      skipsUsed: 0,
       participants,
       isSuddenDeath: this.pendingSuddenDeath.length > 0,
       submissions: new Map(),
@@ -500,7 +497,6 @@ export class Room {
     if (this.phase !== 'prompt' || !r) return 'You can only skip during the prompt';
     const p = this.players.get(playerId);
     if (!p || p.status === 'left') return 'Not in this game';
-    if (r.skipsUsed >= MAX_PROMPT_SKIPS) return 'No skips left this round';
     if (r.skipVotes.has(playerId)) r.skipVotes.delete(playerId);
     else r.skipVotes.add(playerId);
     if (!this.checkSkip()) this.changed();
@@ -510,7 +506,7 @@ export class Room {
   /** Swap the prompt once enough connected humans voted. Re-run when people drop, since the bar lowers. */
   private checkSkip(): boolean {
     const r = this.round;
-    if (this.phase !== 'prompt' || !r || r.skipsUsed >= MAX_PROMPT_SKIPS) return false;
+    if (this.phase !== 'prompt' || !r) return false;
     for (const id of r.skipVotes) {
       const p = this.players.get(id);
       if (!p || p.status === 'left' || !p.connected) r.skipVotes.delete(id);
@@ -519,7 +515,6 @@ export class Room {
     const { prompt, vibe } = this.drawPrompt();
     r.prompt = prompt;
     r.vibe = vibe;
-    r.skipsUsed += 1;
     r.skipVotes.clear();
     this.enterPhase('prompt', this.ms(DURATIONS.prompt), () => this.startPick());
     return true;
@@ -750,7 +745,6 @@ export class Room {
       skipVotes: r.skipVotes.size,
       skipNeeded: this.skipNeeded(),
       youVotedSkip: r.skipVotes.has(viewerId),
-      skipsLeft: MAX_PROMPT_SKIPS - r.skipsUsed,
       submittedCount: r.submissions.size,
       yourSubmission: r.submissions.get(viewerId) ?? null,
       listen: this.listenView(viewerId),

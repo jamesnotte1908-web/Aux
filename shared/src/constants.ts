@@ -24,7 +24,6 @@ export type ClipLength = (typeof CLIP_OPTIONS)[number];
 export const MAX_PLAYERS = 12;
 export const MIN_PLAYERS = 3;
 export const MAX_NAME_LENGTH = 20;
-export const MAX_PROMPT_SKIPS = 2;
 
 /** Phase durations in milliseconds (scaled by the server's timeScale). */
 export const DURATIONS = {

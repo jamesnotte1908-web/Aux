@@ -199,7 +199,7 @@ describe('room', () => {
     expect(room.hostId).toBe('player-0001');
   });
 
-  it('skips the prompt on a strict majority, at most twice per round', () => {
+  it('skips the prompt on a strict majority, as many times as people want', () => {
     const room = makeRoom(4);
     room.start('host-0000');
     const first = room.snapshotFor('host-0000').round!.prompt.text;
@@ -209,9 +209,11 @@ describe('room', () => {
     expect(room.snapshotFor('host-0000').round!.prompt.text).toBe(first);
     room.voteSkip('player-0002');
     expect(room.snapshotFor('host-0000').round!.prompt.text).not.toBe(first);
-    for (const id of ['host-0000', 'player-0001', 'player-0002']) room.voteSkip(id);
-    expect(room.snapshotFor('host-0000').round!.skipsLeft).toBe(0);
-    expect(room.voteSkip('host-0000')).toMatch(/No skips/);
+    for (let n = 0; n < 6; n++) {
+      const before = room.snapshotFor('host-0000').round!.prompt.text;
+      for (const id of ['host-0000', 'player-0001', 'player-0002']) expect(room.voteSkip(id)).toBeNull();
+      expect(room.snapshotFor('host-0000').round!.prompt.text).not.toBe(before);
+    }
   });
 
   it('validates clip length on submit', () => {
