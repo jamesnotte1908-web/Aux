@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MAX_NAME_LENGTH } from '@shared/constants';
+import { MAX_NAME_LENGTH, MAX_PLAYERS } from '@shared/constants';
 import { randomName } from '@shared/engine/names';
 import { DEFAULT_SETTINGS, type Settings } from '@shared/types';
+import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
 import { IconBack, IconDice } from '../components/icons';
 import { Screen } from '../components/Layout';
@@ -43,11 +44,12 @@ export function Host() {
   const { connected } = useSocket();
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [name, setName] = useState(() => storedName.get() || randomName());
+  const [bots, setBots] = useState(0);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
-    const res = await create(settings, name.trim() || randomName());
+    const res = await create(settings, name.trim() || randomName(), bots);
     setBusy(false);
     if (res.ok) navigate(`/lobby/${res.code}`);
     else toast(res.error);
@@ -72,6 +74,14 @@ export function Host() {
         <section className="mt-7">
           <SectionTitle title="Your name" />
           <NameField value={name} onChange={setName} />
+        </section>
+        <section className="mt-7">
+          <BotStepper
+            count={bots}
+            canAdd={bots < MAX_PLAYERS - 1}
+            onAdd={() => setBots((b) => Math.min(MAX_PLAYERS - 1, b + 1))}
+            onRemove={() => setBots((b) => Math.max(0, b - 1))}
+          />
         </section>
       </div>
 

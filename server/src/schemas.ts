@@ -1,3 +1,4 @@
+import { MAX_PLAYERS } from '@shared/constants';
 import { z } from 'zod';
 import { CLIP_OPTIONS, ROUND_OPTIONS, VIBES } from '@shared/constants';
 
@@ -17,7 +18,12 @@ export const settingsSchema = z
   .refine((s) => s.vibeMode !== 'custom' || s.vibes.length > 0, { message: 'Pick at least one vibe' })
   .transform((s) => ({ ...s, vibes: s.vibeMode === 'custom' ? [...new Set(s.vibes)] : [] }));
 
-export const createSchema = z.object({ playerId, name, settings: settingsSchema });
+export const createSchema = z.object({
+  playerId,
+  name,
+  settings: settingsSchema,
+  bots: z.number().int().min(0).max(MAX_PLAYERS - 1).optional(),
+});
 export const joinSchema = z.object({ code: z.string().min(1).max(10), playerId, name: name.optional() });
 export const settingsUpdateSchema = z.object({ settings: settingsSchema });
 export const submitSchema = z.object({

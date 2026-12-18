@@ -18,7 +18,7 @@ interface RoomCtx {
   notice: string | null;
   setNotice: (n: string | null) => void;
   toast: (text: string, tone?: Toast['tone']) => void;
-  create: (settings: Settings, name: string) => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
+  create: (settings: Settings, name: string, bots?: number) => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
   join: (code: string, name?: string) => Promise<JoinResult>;
   leave: () => void;
   send: (event: string, payload?: unknown) => Promise<boolean>;
@@ -84,9 +84,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   }, [socket, playerId]);
 
   const create = useCallback<RoomCtx['create']>(
-    async (settings, name) => {
+    async (settings, name, bots = 0) => {
       storedName.set(name);
-      const res = await emitAck<{ code: string }>(socket, 'room:create', { playerId, name, settings });
+      const res = await emitAck<{ code: string }>(socket, 'room:create', { playerId, name, settings, bots });
       if (!res.ok) return { ok: false, error: res.error };
       activeCode.current = res.code;
       storedRoom.set(res.code);

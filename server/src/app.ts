@@ -100,7 +100,7 @@ export function createApp(config: ServerConfig): AppHandle {
       io.to(`player:${room.code}:${playerId}`).emit('room:kicked', { code: room.code });
       io.in(`player:${room.code}:${playerId}`).socketsLeave(`player:${room.code}:${playerId}`);
     },
-    onPhase: config.devTools ? driveBots : undefined,
+    onPhase: driveBots,
   });
   registerSockets(io, manager, { devTools: config.devTools });
 

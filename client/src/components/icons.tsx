@@ -48,3 +48,9 @@ export const IconBot = (p: P) => (
 export const IconWifiOff = (p: P) => (
   <svg {...base} {...p}><path d="M2 8.5a16 16 0 0 1 20 0" /><path d="M5 12a11 11 0 0 1 14 0" /><path d="M8.5 15.5a6 6 0 0 1 7 0" /><path d="M3 3l18 18" /><circle cx="12" cy="19" r="1" fill="currentColor" /></svg>
 );
+export const IconPlus = (p: P) => (
+  <svg {...base} {...p}><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+);
+export const IconMinus = (p: P) => (
+  <svg {...base} {...p}><path d="M5 12h14" /></svg>
+);

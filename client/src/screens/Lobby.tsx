@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ClientState, Settings } from '@shared/types';
+import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
-import { IconBot, IconCheck, IconCopy, IconShare, IconSound } from '../components/icons';
+import { IconCheck, IconCopy, IconShare, IconSound } from '../components/icons';
 import { Card, Pill, Screen } from '../components/Layout';
 import { Logo } from '../components/Logo';
 import { PlayerList } from '../components/PlayerList';
@@ -51,11 +52,20 @@ export function Lobby({ state }: { state: ClientState }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Settings>(state.settings);
   const [copied, setCopied] = useState(false);
+  const [botBusy, setBotBusy] = useState(false);
   useBackdrop(null);
 
   const isHost = state.you === state.hostId;
   const present = state.players.filter((p) => p.status !== 'left');
   const missing = Math.max(0, state.minPlayers - present.length);
+  const botCount = present.filter((p) => p.isBot).length;
+  const full = present.length >= state.maxPlayers;
+
+  const botAction = async (event: 'bot:add' | 'bot:remove', times = 1) => {
+    setBotBusy(true);
+    for (let i = 0; i < times; i++) if (!(await send(event))) break;
+    setBotBusy(false);
+  };
   const link = `${window.location.origin}/lobby/${state.code}`;
 
   const copy = async () => {
@@ -151,14 +161,16 @@ export function Lobby({ state }: { state: ClientState }) {
             votedKick={state.youVotedKick}
             onKick={(targetId) => void send('player:kick', { targetId })}
           />
-          {isHost && state.devTools && (
-            <button
-              type="button"
-              onClick={() => void send('bot:add')}
-              className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 text-sm font-semibold text-muted hover:border-white/30 hover:text-white"
-            >
-              <IconBot width={18} height={18} /> Add bot (dev)
-            </button>
+          {isHost && (
+            <div className="mt-3">
+              <BotStepper
+                count={botCount}
+                canAdd={!full}
+                busy={botBusy}
+                onAdd={() => void botAction('bot:add')}
+                onRemove={() => void botAction('bot:remove')}
+              />
+            </div>
           )}
         </section>
       </div>
@@ -170,8 +182,16 @@ export function Lobby({ state }: { state: ClientState }) {
               <Button onClick={() => void send('game:start')} disabled={missing > 0}>
                 Start game
               </Button>
-              <p className={cx('mt-2 text-center text-xs text-muted', missing === 0 && 'invisible')}>
-                Need {state.minPlayers} players to start ({missing} more)
+              <p className={cx('mt-2 flex min-h-6 items-center justify-center gap-1 text-center text-xs text-muted', missing === 0 && 'invisible')}>
+                Need {state.minPlayers} players ({missing} more) ·
+                <button
+                  type="button"
+                  disabled={botBusy || missing === 0}
+                  onClick={() => void botAction('bot:add', missing)}
+                  className="font-semibold text-accent underline-offset-2 hover:underline"
+                >
+                  Add {missing} {missing === 1 ? 'bot' : 'bots'}
+                </button>
               </p>
             </>
           ) : (

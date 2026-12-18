@@ -32,8 +32,8 @@ console.log('IFrame API loaded, player ready');
 await page.getByRole('button', { name: /Tap to enable sound/ }).click();
 await page.getByText('Sound is on').waitFor({ timeout: 15_000 });
 console.log('sound unlock completed; player:', JSON.stringify(await yt()));
-await page.getByRole('button', { name: /Add bot/ }).click();
-await page.getByRole('button', { name: /Add bot/ }).click();
+await page.getByRole('button', { name: 'Add a bot' }).click();
+await page.getByRole('button', { name: 'Add a bot' }).click();
 await page.getByRole('button', { name: 'Start game' }).click();
 
 const search = page.getByPlaceholder('Search a song or paste a YouTube link');

@@ -11,7 +11,7 @@ npm install
 npm run dev          # client on http://localhost:5173, server on :3001 (dev tools on)
 ```
 
-Open http://localhost:5173 on your computer, or `http://<your-LAN-IP>:5173` on your phone (same Wi-Fi). In dev, the host can tap **Add bot** in the lobby and start alone, so you can play a full game solo.
+Open http://localhost:5173 on your computer, or `http://<your-LAN-IP>:5173` on your phone (same Wi-Fi). The host can add bots (on the Host screen or in the lobby), so you can play a full game solo or fill out a small group. Bots pick songs that roughly match the round's vibe and rate like players. In dev, `DEV_TOOLS` also lets you start with fewer than 3 players.
 
 ```bash
 npm run build && npm start   # production build, everything served on one port (default 3001)
@@ -24,9 +24,9 @@ npm run typecheck            # strict TypeScript across shared/server/client/scr
 Browser checks (Playwright, Chromium):
 
 ```bash
-PORT=3101 DEV_TOOLS=true SEARCH_MOCK=true npm start &
+PORT=3101 SEARCH_MOCK=true npm start &
 node scripts/e2e/screenshots.mjs http://localhost:3101   # full game at 390x844, saves screenshots/ (YouTube stubbed)
-PORT=3102 DEV_TOOLS=true npm start &
+PORT=3102 npm start &
 node scripts/e2e/youtube-real.mjs http://localhost:3102  # real search + real IFrame player clip check
 ```
 
@@ -38,7 +38,7 @@ Requires Node 22.12+ (Node 20 reached end of life in April 2026, and the current
 | --- | --- | --- | --- |
 | `PORT` | server | `3001` | HTTP + WebSocket port |
 | `YOUTUBE_API_KEY` | server | unset | Optional. Enables the official YouTube Data API search. Without it, search uses the keyless fallback. Never sent to the client. |
-| `DEV_TOOLS` | server | `false` (`true` under `npm run dev`) | Enables bots and solo starts |
+| `DEV_TOOLS` | server | `false` (`true` under `npm run dev`) | Allows starting with fewer than 3 players (bots are always available) |
 | `CORS_ORIGIN` | server | `*` | For split deploys: comma-separated client origins allowed to connect, e.g. `https://aux-arena.netlify.app` |
 | `SEARCH_MOCK` | server | `false` | Serve canned search results (offline testing) |
 | `TIME_SCALE` | server | `1` | Multiplies all game timers (used by the simulation) |

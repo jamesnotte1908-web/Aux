@@ -2,8 +2,9 @@ import type { Server, Socket } from 'socket.io';
 import { normalizeRoomCode } from '@shared/engine/roomCode';
 import { randomName, sanitizeName } from '@shared/engine/names';
 import type { Ack, Settings } from '@shared/types';
+import { MAX_PLAYERS } from '@shared/constants';
 import type { ZodType } from 'zod';
-import { addBot } from './bots';
+import { addBot, removeBot } from './bots';
 import { RateLimiter } from './search/cache';
 import type { Room } from './room';
 import type { RoomManager } from './rooms';
@@ -35,7 +36,7 @@ export function broadcastRoom(io: Server, room: Room): void {
   }
 }
 
-export function registerSockets(io: Server, manager: RoomManager, opts: { devTools: boolean }): void {
+export function registerSockets(io: Server, manager: RoomManager, _opts: { devTools: boolean }): void {
   // Abuse guard: room creation / join attempts per client address.
   const createLimiter = new RateLimiter(10, 60_000);
   const joinLimiter = new RateLimiter(60, 60_000);
@@ -98,6 +99,7 @@ export function registerSockets(io: Server, manager: RoomManager, opts: { devToo
       if (!res.success) return reply({ ok: false, error: res.error.issues[0]?.message ?? 'Invalid settings' });
       const name = sanitizeName(res.data.name) || randomName();
       const room = manager.create({ id: res.data.playerId, name }, res.data.settings as Settings);
+      for (let i = 0; i < (res.data.bots ?? 0) && room.present().length < MAX_PLAYERS; i++) addBot(room);
       attach(room, res.data.playerId);
       reply({ ok: true, code: room.code });
     });
@@ -131,11 +133,16 @@ export function registerSockets(io: Server, manager: RoomManager, opts: { devToo
       room.removePlayer(playerId);
     });
     on('bot:add', null, ({ room, playerId }) => {
-      if (!opts.devTools) return 'Dev tools are disabled';
       if (playerId !== room.hostId) return 'Only the host can add bots';
       if (room.phase !== 'lobby') return 'Bots can only join in the lobby';
-      if (room.present().length >= 12) return 'Room is full';
+      if (room.present().length >= MAX_PLAYERS) return 'Room is full';
       addBot(room);
+      return null;
+    });
+    on('bot:remove', null, ({ room, playerId }) => {
+      if (playerId !== room.hostId) return 'Only the host can remove bots';
+      if (room.phase !== 'lobby') return 'Bots can only leave in the lobby';
+      if (!removeBot(room)) return 'No bots to remove';
       return null;
     });
 

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, type SearchResult } from '@shared/index';
 import { Room } from '../src/room';
+import { addBot, chooseBotSong, driveBots, removeBot } from '../src/bots';
+import { BOT_SONGS } from '../src/botSongs';
 import { LruCache, RateLimiter } from '../src/search/cache';
 import { parseIsoDuration } from '../src/search/official';
 import { SearchService, filterResults } from '../src/search/service';
@@ -245,5 +247,77 @@ describe('keyless results-page parser', () => {
     ]);
     expect(parseDuration('4:13')).toBe(253);
     expect(() => parseResultsPage('<html>consent page</html>')).toThrow();
+  });
+});
+
+describe('bots', () => {
+  const rooms: Room[] = [];
+  afterEach(() => {
+    rooms.forEach((x) => x.destroy());
+    rooms.length = 0;
+    vi.useRealTimers();
+  });
+
+  function soloRoom(bots: number, mode: 'classic' | 'knockout' = 'classic') {
+    const room = new Room('BOTS', { id: 'human-0001', name: 'Me' }, { ...DEFAULT_SETTINGS, mode, rounds: 3 }, {
+      timeScale: 1,
+      devTools: false,
+      onChange: () => {},
+      onPhase: driveBots,
+    });
+    rooms.push(room);
+    for (let i = 0; i < bots; i++) addBot(room);
+    return room;
+  }
+
+  it('lets one human play a full game against bots', () => {
+    vi.useFakeTimers();
+    for (const mode of ['classic', 'knockout'] as const) {
+      const room = soloRoom(3, mode);
+      expect(room.start('human-0001')).toBeNull();
+      let submittedRound = 0;
+      for (let t = 0; t < 3600 && room.phase !== 'gameover'; t++) {
+        if (room.phase === 'pick' && submittedRound !== room.roundNumber && room.roundParticipants().includes('human-0001')) {
+          submittedRound = room.roundNumber;
+          room.submit('human-0001', { videoId: 'dQw4w9WgXcQ', startSec: 30, endSec: 50 });
+        }
+        vi.advanceTimersByTime(1000);
+      }
+      expect(room.phase).toBe('gameover');
+      const snap = room.snapshotFor('human-0001');
+      expect(snap.winners?.length).toBeGreaterThan(0);
+      // Bots actually rated the human's songs.
+      expect(snap.standings?.find((x) => x.playerId === 'human-0001')).toBeTruthy();
+    }
+  });
+
+  it('bots never pick the same song in a round and lean on the vibe', () => {
+    const room = soloRoom(0);
+    for (let i = 0; i < 11; i++) addBot(room);
+    vi.useFakeTimers();
+    room.start('human-0001');
+    vi.advanceTimersByTime(15_000);
+    expect(room.phase).toBe('pick');
+    vi.advanceTimersByTime(30_000);
+    const picks = [...room.round!.submissions.values()].map((x) => x.videoId);
+    expect(picks.length).toBe(11);
+    expect(new Set(picks).size).toBe(11);
+    const vibe = room.round!.vibe;
+    const onVibe = picks.filter((id) => BOT_SONGS.find((b) => b.videoId === id)?.vibes.includes(vibe)).length;
+    expect(onVibe).toBeGreaterThan(0);
+    expect(chooseBotSong(room).videoId).toBeTruthy();
+  });
+
+  it('removes bots, ignores bots for skip votes, and ends when the last human leaves', () => {
+    const room = soloRoom(2);
+    expect(room.present().length).toBe(3);
+    expect(removeBot(room)).toBe(true);
+    expect(room.present().length).toBe(2);
+    addBot(room);
+    vi.useFakeTimers();
+    room.start('human-0001');
+    expect(room.snapshotFor('human-0001').round!.skipNeeded).toBe(1);
+    room.removePlayer('human-0001');
+    expect(room.phase).toBe('gameover');
   });
 });

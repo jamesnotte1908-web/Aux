@@ -267,7 +267,8 @@ export class Room {
 
     if (this.isInGame()) {
       const remaining = this.present().length;
-      if (remaining < Math.min(2, this.startedWith)) {
+      const humansLeft = this.present().filter((x) => !x.isBot).length;
+      if (humansLeft === 0 || remaining < Math.min(2, this.startedWith)) {
         this.endGameEarly();
         return;
       }
@@ -402,8 +403,9 @@ export class Room {
   }
 
   skipNeeded(): number {
-    const voters = this.connectedPresent().length;
-    return Math.floor(voters / 2) + 1;
+    // Bots never vote to skip, so only connected humans count.
+    const voters = this.connectedPresent().filter((p) => !p.isBot).length;
+    return Math.floor(Math.max(1, voters) / 2) + 1;
   }
 
   voteSkip(playerId: string): Result {

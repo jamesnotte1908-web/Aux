@@ -1,7 +1,7 @@
 /**
  * Drives the real app in headless Chromium at 390x844 and saves screenshots of every screen.
- * Needs a running server with DEV_TOOLS=true (bots) and SEARCH_MOCK=true:
- *   PORT=3101 DEV_TOOLS=true SEARCH_MOCK=true npm start
+ * Needs a running server with SEARCH_MOCK=true:
+ *   PORT=3101 SEARCH_MOCK=true npm start
  *   node scripts/e2e/screenshots.mjs http://localhost:3101
  * YouTube is stubbed (fake-youtube.js) because CI sandboxes can't reach it.
  */
@@ -61,7 +61,7 @@ async function main() {
   await page.getByRole('button', { name: /Tap to enable sound/ }).click();
   await page.getByText('Sound is on').waitFor();
   for (let i = 0; i < 4; i++) {
-    await page.getByRole('button', { name: /Add bot/ }).click();
+    await page.getByRole('button', { name: 'Add a bot' }).click();
     await page.waitForTimeout(150);
   }
   await page.getByText('5/12').waitFor();
