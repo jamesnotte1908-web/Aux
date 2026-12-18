@@ -54,6 +54,9 @@ const Ctx = createContext<PlayerCtx | null>(null);
 
 let apiPromise: Promise<typeof YT> | null = null;
 
+/** Captured at load so in-app navigation keeps it. */
+const DEBUG_HOOK = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('debug');
+
 function loadApi(): Promise<typeof YT> {
   if (apiPromise) return apiPromise;
   apiPromise = new Promise((resolve, reject) => {
@@ -109,7 +112,14 @@ export function YouTubeProvider({ children }: { children: ReactNode }) {
             origin: window.location.origin,
           },
           events: {
-            onReady: () => !cancelled && setReady(true),
+            onReady: (e) => {
+              if (cancelled) return;
+              // Opt-in test hook (?debug=1) so automated checks can inspect the real player.
+              if (DEBUG_HOOK) {
+                (window as unknown as { __auxPlayer?: YT.Player }).__auxPlayer = e.target;
+              }
+              setReady(true);
+            },
             onStateChange: (e) => {
               setState(e.data);
               if (unlockingRef.current && e.data === PlayerState.PLAYING) {

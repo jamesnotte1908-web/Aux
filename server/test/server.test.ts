@@ -222,3 +222,28 @@ describe('room', () => {
     }
   });
 });
+
+describe('keyless results-page parser', () => {
+  it('extracts videos defensively from ytInitialData', async () => {
+    const { parseResultsPage, parseDuration } = await import('../src/search/keyless');
+    const data = {
+      contents: {
+        list: [
+          { videoRenderer: { videoId: 'aaaaaaaaaaa', title: { runs: [{ text: 'Song "A" {live}' }] }, ownerText: { runs: [{ text: 'Artist A and B' }] }, lengthText: { simpleText: '3:25' } } },
+          { videoRenderer: { videoId: 'bbbbbbbbbbb', title: { runs: [{ text: 'Livestream' }] } } },
+          { channelRenderer: { channelId: 'x' } },
+          { shelf: { items: [{ videoRenderer: { videoId: 'ccccccccccc', title: { simpleText: 'Nested' }, longBylineText: { runs: [{ text: 'C' }] }, lengthText: { simpleText: '1:02:03' } } }] } },
+          { videoRenderer: { videoId: 'aaaaaaaaaaa', title: { runs: [{ text: 'dup' }] }, lengthText: { simpleText: '1:00' } } },
+        ],
+      },
+    };
+    const html = `<html><script>var ytInitialData = ${JSON.stringify(data)};</script></html>`;
+    const out = parseResultsPage(html);
+    expect(out.map((r) => [r.videoId, r.title, r.channel, r.durationSec])).toEqual([
+      ['aaaaaaaaaaa', 'Song "A" {live}', 'Artist A and B', 205],
+      ['ccccccccccc', 'Nested', 'C', 3723],
+    ]);
+    expect(parseDuration('4:13')).toBe(253);
+    expect(() => parseResultsPage('<html>consent page</html>')).toThrow();
+  });
+});

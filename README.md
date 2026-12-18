@@ -21,6 +21,15 @@ npm run simulate             # headless 6-player Knockout + Classic games over r
 npm run typecheck            # strict TypeScript across shared/server/client/scripts
 ```
 
+Browser checks (Playwright, Chromium):
+
+```bash
+PORT=3101 DEV_TOOLS=true SEARCH_MOCK=true npm start &
+node scripts/e2e/screenshots.mjs http://localhost:3101   # full game at 390x844, saves screenshots/ (YouTube stubbed)
+PORT=3102 DEV_TOOLS=true npm start &
+node scripts/e2e/youtube-real.mjs http://localhost:3102  # real search + real IFrame player clip check
+```
+
 Requires Node 22.12+ (Node 20 reached end of life in April 2026, and the current Vite/Vitest releases need 22).
 
 ## Environment variables
@@ -83,11 +92,11 @@ scripts/  simulate.ts (headless games), lint-prompts.ts, e2e/screenshots.mjs (Pl
 ### YouTube
 
 - Playback uses only the official IFrame Player API, one persistent player per client that stays visible while playing. No audio is downloaded or proxied.
-- Search goes through the server (`GET /api/search?q=`): official Data API v3 when `YOUTUBE_API_KEY` is set, otherwise (or when quota runs out) the keyless `youtube-sr` fallback. Results are cached (LRU, 500 entries, 10 min) and rate-limited (30/min per IP). Pasted YouTube links resolve via oEmbed.
+- Search goes through the server (`GET /api/search?q=`): official Data API v3 when `YOUTUBE_API_KEY` is set, otherwise (or when quota runs out) a keyless fallback that reads YouTube's public results page (`server/src/search/keyless.ts`, no dependency). Results are cached (LRU, 500 entries, 10 min) and rate-limited (30/min per IP). Pasted YouTube links resolve via oEmbed.
 
 ## Known limitations
 
-- **Search quota**: `search.list` costs 100 units of the default 10,000/day quota, so about 100 uncached searches a day per key. When the quota runs out the server logs a warning and falls back to keyless search for an hour. The keyless fallback scrapes YouTube's web results; it can break when YouTube changes its pages.
+- **Search quota**: `search.list` costs 100 units of the default 10,000/day quota, so about 100 uncached searches a day per key. When the quota runs out the server logs a warning and falls back to keyless search for an hour. The keyless fallback parses YouTube's results page; it is defensive (bad entries are skipped), but it can break if YouTube changes that page, and heavy use from one server IP can get throttled. Set `YOUTUBE_API_KEY` for anything beyond casual use.
 - **iOS audio**: iOS Safari only plays sound after a tap. The lobby has a "Tap to enable sound" step; if a clip still does not start within ~1.5s, the rate screen shows "Tap to play" and syncs to the right offset. On some iOS versions the tap has to land on the video itself; the overlay then says so and lets the tap through.
 - Clip sync across phones is typically within about a second; it depends on each phone's buffering.
 - Some videos (mostly label music videos) block embedding; the clip picker detects this and asks for another pick.
