@@ -13,6 +13,7 @@ import { MockProvider } from './search/mock';
 import { OfficialYouTubeProvider } from './search/official';
 import { SearchService } from './search/service';
 import { broadcastRoom, registerSockets } from './sockets';
+import { keepAwakeStatus } from './keepAwake';
 
 export interface AppHandle {
   http: HttpServer;
@@ -58,7 +59,7 @@ export function createApp(config: ServerConfig): AppHandle {
   const limiter = new RateLimiter(30, 60 * 1000);
 
   app.get('/api/health', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ ok: true, rooms: manager.rooms.size, uptimeSec: Math.round(process.uptime()) });
+    res.set('Cache-Control', 'no-store').json({ ok: true, rooms: manager.rooms.size, uptimeSec: Math.round(process.uptime()), keepAwake: keepAwakeStatus });
   });
 
   app.get('/api/public', (_req, res) => {

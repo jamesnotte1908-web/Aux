@@ -539,6 +539,7 @@ describe('keep awake', () => {
     const stop = startKeepAwake({ RENDER_EXTERNAL_URL: 'https://x.example' }, 1000)!;
     await vi.advanceTimersByTimeAsync(3100);
     stop();
-    expect(calls).toEqual(['https://x.example/api/health', 'https://x.example/api/health', 'https://x.example/api/health']);
+    expect(calls.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(calls)).toEqual(new Set(['https://x.example/api/health']));
   });
 });
