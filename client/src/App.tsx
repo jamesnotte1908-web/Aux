@@ -1,7 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BackdropProvider } from './components/Backdrop';
-import { ConnectionBanner, Toasts } from './components/Toasts';
+import { Toasts } from './components/Toasts';
 import { RoomProvider } from './hooks/useRoom';
 import { SocketProvider } from './hooks/useSocket';
 import { YouTubeProvider } from './hooks/useYouTubePlayer';
@@ -25,7 +25,6 @@ export function App() {
           <YouTubeProvider>
             <BackdropProvider>
               <ScrollToTop />
-              <ConnectionBanner />
               <Routes>
                 <Route path="/" element={<Landing />} />
                 <Route path="/host" element={<Host />} />
