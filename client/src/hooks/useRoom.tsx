@@ -44,6 +44,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const playerId = getPlayerId();
   /** Code of the room we are (or want to be) in; used to rejoin after reconnects. */
   const activeCode = useRef<string | null>(null);
+  /** Room we just left: late updates from it must not pull us back in. */
+  const leftCode = useRef<string | null>(null);
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'error') => {
     const id = Date.now() + Math.random();
@@ -53,6 +55,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onState = (s: ClientState) => {
+      if (s.code === leftCode.current) return;
       activeCode.current = s.code;
       setState(s);
     };
@@ -65,7 +68,9 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     const onConnect = () => {
       const code = activeCode.current;
       if (!code) return;
-      void emitAck(socket, 'room:join', { code, playerId }).then((res) => {
+      // Send our name too: if our seat expired while the phone slept, we can still get back into the lobby.
+      const name = storedName.get() || undefined;
+      void emitAck(socket, 'room:join', { code, playerId, name }).then((res) => {
         if (!res.ok) {
           activeCode.current = null;
           setState(null);
@@ -86,6 +91,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const create = useCallback<RoomCtx['create']>(
     async (settings, name, bots = 0) => {
       storedName.set(name);
+      leftCode.current = null;
       const res = await emitAck<{ code: string }>(socket, 'room:create', { playerId, name, settings, bots });
       if (!res.ok) return { ok: false, error: res.error };
       activeCode.current = res.code;
@@ -98,6 +104,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const join = useCallback<RoomCtx['join']>(
     async (code, name) => {
       if (name) storedName.set(name);
+      if (leftCode.current === code) leftCode.current = null;
       const res = await emitAck<{ code: string }>(socket, 'room:join', { code, playerId, name });
       if (!res.ok) return { ok: false, error: res.error, reason: res.reason };
       activeCode.current = res.code;
@@ -109,6 +116,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
   const leave = useCallback(() => {
     socket.emit('room:leave', {}, () => {});
+    leftCode.current = activeCode.current;
     activeCode.current = null;
     storedRoom.set(null);
     setState(null);
@@ -134,4 +142,19 @@ export function useRoom(): RoomCtx {
   const ctx = useContext(Ctx);
   if (!ctx) throw new Error('useRoom outside RoomProvider');
   return ctx;
+}
+
+/**
+ * Screens outside a room leave any room we were still in, e.g. after the Back button.
+ * `always`: also leave if a late room update lands while this screen is open (the home page
+ * never legitimately shows while in a room; the host screen does, briefly, right after creating one).
+ */
+export function useLeaveRoomOnMount(always = false): void {
+  const { state, leave } = useRoom();
+  const ran = useRef(false);
+  useEffect(() => {
+    if (ran.current && !always) return;
+    ran.current = true;
+    if (state) leave();
+  }, [state, leave, always]);
 }

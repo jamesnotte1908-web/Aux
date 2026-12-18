@@ -9,7 +9,7 @@ import { Button } from '../components/Button';
 import { IconCrown } from '../components/icons';
 import { Screen } from '../components/Layout';
 import { Logo } from '../components/Logo';
-import { useRoom } from '../hooks/useRoom';
+import { useLeaveRoomOnMount, useRoom } from '../hooks/useRoom';
 import { artForVibe, artUrl, vibeGradient } from '../lib/vibes';
 
 const STEPS = [
@@ -89,6 +89,7 @@ export function Landing() {
   const [code, setCode] = useState('');
   const valid = isValidRoomCode(code);
   usePlainBackdrop();
+  useLeaveRoomOnMount(true);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

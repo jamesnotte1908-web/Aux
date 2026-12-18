@@ -39,6 +39,8 @@ export const DURATIONS = {
   listenMin: 8_000,
   /** Time a disconnected player has to come back. */
   reconnectGrace: 90_000,
+  /** Picks stay open this long for a player who dropped after everyone else picked. */
+  pickReconnectGrace: 15000,
 } as const;
 
 /** Room code alphabet without ambiguous characters (no I, L, O, 0, 1). */

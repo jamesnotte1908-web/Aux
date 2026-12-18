@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import { normalizeRoomCode } from '@shared/engine/roomCode';
 import { randomName, sanitizeName } from '@shared/engine/names';
@@ -36,6 +37,14 @@ export function broadcastRoom(io: Server, room: Room): void {
   }
 }
 
+/**
+ * The id a client keeps in localStorage is a secret: it proves who you are when you reconnect.
+ * Everyone else only ever sees a one-way hash of it, so nobody can take over another player's seat.
+ */
+export function publicIdFor(secret: string): string {
+  return 'p' + createHash('sha256').update(`aux-arena:${secret}`).digest('base64url').slice(0, 15);
+}
+
 export function registerSockets(io: Server, manager: RoomManager, _opts: { devTools: boolean }): void {
   // Abuse guard: room creation / join attempts per client address.
   const createLimiter = new RateLimiter(10, 60_000);
@@ -46,7 +55,13 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
     const ip = (socket.handshake.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || socket.handshake.address;
 
     const attach = (room: Room, playerId: string) => {
-      if (data.code && data.code !== room.code) socket.leave(`player:${data.code}:${data.playerId}`);
+      if (data.code && data.playerId && (data.code !== room.code || data.playerId !== playerId)) {
+        // Moving to another room: don't leave a "connected" ghost behind in the old one.
+        const oldName = `player:${data.code}:${data.playerId}`;
+        socket.leave(oldName);
+        const stillThere = io.sockets.adapter.rooms.get(oldName)?.size ?? 0;
+        if (stillThere === 0) manager.get(data.code)?.disconnect(data.playerId);
+      }
       data.code = room.code;
       data.playerId = playerId;
       socket.join(`player:${room.code}:${playerId}`);
@@ -56,7 +71,9 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
     const current = (): { room: Room; playerId: string } | null => {
       if (!data.code || !data.playerId) return null;
       const room = manager.get(data.code);
-      if (!room || !room.players.has(data.playerId)) return null;
+      const player = room?.players.get(data.playerId);
+      // Players who left or were kicked can't act through a socket that is still open.
+      if (!room || !player || player.status === 'left' || room.banned.has(data.playerId)) return null;
       return { room, playerId: data.playerId };
     };
 
@@ -98,9 +115,10 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
       const res = createSchema.safeParse(payload);
       if (!res.success) return reply({ ok: false, error: res.error.issues[0]?.message ?? 'Invalid settings' });
       const name = sanitizeName(res.data.name) || randomName();
-      const room = manager.create({ id: res.data.playerId, name }, res.data.settings as Settings);
+      const id = publicIdFor(res.data.playerId);
+      const room = manager.create({ id, name }, res.data.settings as Settings);
       for (let i = 0; i < (res.data.bots ?? 0) && room.present().length < MAX_PLAYERS; i++) addBot(room);
-      attach(room, res.data.playerId);
+      attach(room, id);
       reply({ ok: true, code: room.code });
     });
 
@@ -113,9 +131,10 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
       const room = manager.get(code);
       if (!room) return reply({ ok: false, error: `Room ${code || res.data.code} doesn't exist (or has ended)`, reason: 'not_found' });
       const name = res.data.name !== undefined ? sanitizeName(res.data.name) || randomName() : null;
-      const result = room.join(res.data.playerId, name);
+      const id = publicIdFor(res.data.playerId);
+      const result = room.join(id, name);
       if ('error' in result) return reply({ ok: false, error: result.error, reason: result.reason ?? 'refused' });
-      attach(room, res.data.playerId);
+      attach(room, id);
       reply({ ok: true, code: room.code, rejoined: result.rejoined });
     });
 

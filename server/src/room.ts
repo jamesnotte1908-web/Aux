@@ -206,7 +206,7 @@ export class Room {
       this.reconnect(existing);
       return { player: existing, rejoined: true };
     }
-    if (this.phase !== 'lobby') return { error: 'This game has already started. Ask the host to play again.' };
+    if (this.isInGame()) return { error: 'This game has already started. Ask the host to play again.' };
     if (this.present().length >= MAX_PLAYERS) return { error: `This room is full (max ${MAX_PLAYERS} players)` };
     if (!name) return { error: 'Pick a name to join', reason: 'name_required' };
     const player = this.addPlayer(playerId, name, false);
@@ -237,8 +237,15 @@ export class Room {
       if (!p.connected) this.removePlayer(playerId);
     }, DURATIONS.reconnectGrace);
     if (this.connectedPresent().filter((x) => !x.isBot).length === 0) this.emptySince = this.now();
+    // Don't leave the room without working host controls while the host's phone is asleep.
+    if (this.hostId === playerId) {
+      const next = this.connectedPresent().find((x) => !x.isBot);
+      if (next) this.hostId = next.id;
+    }
     this.changed();
-    // Do not end the pick phase here: a refresh must not cost the player their pick.
+    // A refresh must not cost the player their pick: picks close early only after a short grace.
+    this.checkAllSubmitted();
+    this.checkSkip();
     this.checkEarlyAdvance();
   }
 
@@ -272,7 +279,19 @@ export class Room {
         this.endGameEarly();
         return;
       }
+      if (this.settings.mode === 'knockout') {
+        const active = this.present().filter((x) => x.status === 'active');
+        if (active.length === 1) {
+          this.gameOver([active[0]!.id]);
+          return;
+        }
+        if (active.length === 0) {
+          this.endGameEarly();
+          return;
+        }
+      }
       if (this.phase === 'pick') this.checkAllSubmitted();
+      this.checkSkip();
       this.checkEarlyAdvance();
     }
   }
@@ -416,17 +435,26 @@ export class Room {
     if (r.skipsUsed >= MAX_PROMPT_SKIPS) return 'No skips left this round';
     if (r.skipVotes.has(playerId)) r.skipVotes.delete(playerId);
     else r.skipVotes.add(playerId);
-    if (r.skipVotes.size >= this.skipNeeded()) {
-      const { prompt, vibe } = this.drawPrompt();
-      r.prompt = prompt;
-      r.vibe = vibe;
-      r.skipsUsed += 1;
-      r.skipVotes.clear();
-      this.enterPhase('prompt', this.ms(DURATIONS.prompt), () => this.startPick());
-      return null;
-    }
-    this.changed();
+    if (!this.checkSkip()) this.changed();
     return null;
+  }
+
+  /** Swap the prompt once enough connected humans voted. Re-run when people drop, since the bar lowers. */
+  private checkSkip(): boolean {
+    const r = this.round;
+    if (this.phase !== 'prompt' || !r || r.skipsUsed >= MAX_PROMPT_SKIPS) return false;
+    for (const id of r.skipVotes) {
+      const p = this.players.get(id);
+      if (!p || p.status === 'left' || !p.connected) r.skipVotes.delete(id);
+    }
+    if (r.skipVotes.size === 0 || r.skipVotes.size < this.skipNeeded()) return false;
+    const { prompt, vibe } = this.drawPrompt();
+    r.prompt = prompt;
+    r.vibe = vibe;
+    r.skipsUsed += 1;
+    r.skipVotes.clear();
+    this.enterPhase('prompt', this.ms(DURATIONS.prompt), () => this.startPick());
+    return true;
   }
 
   private startPick(): void {
@@ -448,11 +476,25 @@ export class Room {
   private checkAllSubmitted(): void {
     const r = this.round;
     if (this.phase !== 'pick' || !r) return;
-    const waitingOn = r.participants.filter((id) => {
+    const missing = r.participants.filter((id) => {
       const p = this.players.get(id);
-      return p && p.status !== 'left' && p.connected && !r.submissions.has(id);
+      return p && p.status !== 'left' && !r.submissions.has(id);
     });
-    if (waitingOn.length === 0 && r.submissions.size > 0) this.startListen();
+    if (r.submissions.size === 0) return;
+    if (missing.length === 0) {
+      this.startListen();
+      return;
+    }
+    const connectedMissing = missing.filter((id) => this.players.get(id)?.connected);
+    if (connectedMissing.length > 0) return;
+    // Everyone still here has picked; only players who briefly dropped are missing.
+    // Give them a short window to come back instead of closing picks on them instantly.
+    const grace = this.ms(DURATIONS.pickReconnectGrace);
+    if (this.phaseEndsAt !== null && this.phaseEndsAt - this.now() > grace) {
+      this.phaseEndsAt = this.now() + grace;
+      this.setTimer(grace, () => this.startListen());
+      this.changed();
+    }
   }
 
   private startListen(): void {

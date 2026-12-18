@@ -127,10 +127,13 @@ async function playGame(url: string, settings: Settings, label: string): Promise
   // Mid-game refresh: player 3 drops and rejoins during the first pick phase.
   await waitFor(() => players[2]!.state?.phase === 'pick', 10_000, 'first pick phase');
   const beforeRound = players[2]!.state!.round!.number;
+  const seat = players[2]!.state!.you;
   await players[2]!.reconnect();
   await waitFor(() => players[2]!.state !== null, 2000, 'rejoin state');
   assert(players[2]!.state!.round!.number === beforeRound, 'rejoined into the same round');
-  assert(players[2]!.state!.you === players[2]!.id, 'rejoined as the same player');
+  assert(players[2]!.state!.you === seat, 'rejoined as the same player');
+  // Public ids never reveal the secret a client reconnects with.
+  assert(players[2]!.state!.players.every((p) => !players.some((q) => q.id === p.id)), 'secrets are not exposed');
 
   await waitFor(() => host.state?.phase === 'gameover', 120_000, `${label} game over`);
   const st = host.state!;

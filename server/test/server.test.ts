@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, type SearchResult } from '@shared/index';
 import { Room } from '../src/room';
 import { addBot, chooseBotSong, driveBots, removeBot } from '../src/bots';
 import { BOT_SONGS } from '../src/botSongs';
+import { publicIdFor } from '../src/sockets';
 import { LruCache, RateLimiter } from '../src/search/cache';
 import { parseIsoDuration } from '../src/search/official';
 import { SearchService, filterResults } from '../src/search/service';
@@ -319,5 +320,84 @@ describe('bots', () => {
     expect(room.snapshotFor('human-0001').round!.skipNeeded).toBe(1);
     room.removePlayer('human-0001');
     expect(room.phase).toBe('gameover');
+  });
+});
+
+describe('fixes from the full review', () => {
+  const rooms: Room[] = [];
+  afterEach(() => {
+    rooms.forEach((x) => x.destroy());
+    rooms.length = 0;
+    vi.useRealTimers();
+  });
+  function room4(mode: 'classic' | 'knockout' = 'classic') {
+    const room = new Room('FIXS', { id: 'h', name: 'Host' }, { ...DEFAULT_SETTINGS, mode, rounds: 3 }, { timeScale: 1, devTools: false, onChange: () => {} });
+    rooms.push(room);
+    for (const id of ['a', 'b', 'c']) room.join(id, id.toUpperCase());
+    return room;
+  }
+  const song = { videoId: 'dQw4w9WgXcQ', startSec: 30, endSec: 50 };
+
+  it('public ids are stable one-way hashes of the secret', () => {
+    expect(publicIdFor('secret-one')).toBe(publicIdFor('secret-one'));
+    expect(publicIdFor('secret-one')).not.toBe(publicIdFor('secret-two'));
+    expect(publicIdFor('secret-one')).not.toContain('secret');
+  });
+
+  it('a player who drops during picks gets a short grace instead of losing their pick', () => {
+    vi.useFakeTimers();
+    const room = room4();
+    room.start('h');
+    vi.advanceTimersByTime(15_000);
+    expect(room.phase).toBe('pick');
+    room.disconnect('c');
+    for (const id of ['h', 'a', 'b']) room.submit(id, song);
+    expect(room.phase).toBe('pick');
+    expect(room.phaseEndsAt! - Date.now()).toBeLessThanOrEqual(15_000);
+    room.join('c', null);
+    room.submit('c', song);
+    expect(room.phase).toBe('listen');
+  });
+
+  it('skip goes through when a non-voter drops and the bar lowers', () => {
+    vi.useFakeTimers();
+    const room = room4();
+    room.start('h');
+    const first = room.round!.prompt.text;
+    room.voteSkip('h');
+    room.voteSkip('a');
+    expect(room.round!.prompt.text).toBe(first); // needs 3 of 4
+    room.disconnect('c');
+    expect(room.round!.prompt.text).not.toBe(first); // now 2 of 3
+  });
+
+  it('host controls move to a connected player when the host drops', () => {
+    const room = room4();
+    room.disconnect('h');
+    expect(room.hostId).not.toBe('h');
+    expect(room.start(room.hostId)).toBeNull();
+  });
+
+  it('knockout ends with the last active player when the others leave', () => {
+    vi.useFakeTimers();
+    const room = room4('knockout');
+    room.start('h');
+    room.removePlayer('a');
+    room.removePlayer('b');
+    expect(room.phase).not.toBe('gameover');
+    room.players.get('c')!.status = 'eliminated';
+    room.removePlayer('h');
+    expect(room.phase).toBe('gameover');
+  });
+
+  it('new players can join on the game-over screen', () => {
+    vi.useFakeTimers();
+    const room = room4();
+    room.start('h');
+    room.removePlayer('a');
+    room.removePlayer('b');
+    room.removePlayer('c');
+    expect(room.phase).toBe('gameover');
+    expect('player' in room.join('late', 'Late')).toBe(true);
   });
 });

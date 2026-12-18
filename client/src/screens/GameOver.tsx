@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ClientState } from '@shared/types';
 import { Avatar } from '../components/Avatar';
@@ -11,6 +12,7 @@ import { cx } from '../lib/format';
 export function GameOver({ state }: { state: ClientState }) {
   const { send, leave } = useRoom();
   const navigate = useNavigate();
+  const [restarting, setRestarting] = useState(false);
   useBackdrop(null);
   const winners = (state.winners ?? []).map((id) => state.players.find((p) => p.id === id)).filter((p) => !!p);
   const isHost = state.you === state.hostId;
@@ -88,7 +90,15 @@ export function GameOver({ state }: { state: ClientState }) {
 
       <div className="mt-auto flex flex-col gap-2.5">
         {isHost ? (
-          <Button onClick={() => void send('game:playAgain')}>Play again</Button>
+          <Button
+            onClick={async () => {
+              setRestarting(true);
+              if (!(await send('game:playAgain'))) setRestarting(false);
+            }}
+            disabled={restarting}
+          >
+            {restarting ? 'Setting up…' : 'Play again'}
+          </Button>
         ) : (
           <div className="flex min-h-14 items-center justify-center rounded-full bg-white/[0.06] text-sm font-semibold text-muted">
             Waiting for the host to start a rematch…

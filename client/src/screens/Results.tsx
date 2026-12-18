@@ -101,14 +101,22 @@ export function Results({ state }: { state: ClientState }) {
                   </div>
                   <div className="truncate text-[13px] text-muted">
                     {out && <span className="mr-1.5 font-bold uppercase tracking-wide text-danger">Out</span>}
-                    {e.song ? e.song.title : 'No song submitted'}
+                    {e.song ? e.song.title : 'Ran out of time'}
                   </div>
                 </div>
                 <div className="w-14 text-right">
-                  <div className={cx('tabular text-[26px] font-black leading-none', won && 'text-accent', out && 'text-danger')}>
-                    {e.submitted ? oneDecimal(e.score) : '0.0'}
-                  </div>
-                  <div className="text-[11px] text-muted">{e.ratingCount} votes</div>
+                  {e.submitted ? (
+                    <>
+                      <div className={cx('tabular text-[26px] font-black leading-none', won && 'text-accent', out && 'text-danger')}>
+                        {oneDecimal(e.score)}
+                      </div>
+                      <div className="text-[11px] text-muted">
+                        {e.ratingCount} {e.ratingCount === 1 ? 'vote' : 'votes'}
+                      </div>
+                    </>
+                  ) : (
+                    <div className={cx('text-[13px] font-bold', out ? 'text-danger' : 'text-white/40')}>No pick</div>
+                  )}
                 </div>
               </div>
             </li>

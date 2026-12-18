@@ -79,7 +79,7 @@ scripts/  simulate.ts (headless games), lint-prompts.ts, e2e/screenshots.mjs (Pl
 - After every change, each client receives a full per-client `room:state` snapshot. Snapshots never include who submitted which song until RESULTS, never include other players' individual ratings, and do include the viewer's own submission and rating.
 - Every socket event is validated with zod (payload shape) and by the Room (phase, membership, host rights).
 - The engine is pure and unit tested. `judgingMode` and `submissionType` are separate pluggable interfaces (`shared/src/engine/judging.ts`, `submission.ts`) so new judging modes or GIF/image submissions slot in without touching the room loop.
-- Players keep a `playerId` and room code in `localStorage`; a refresh or reconnect rejoins the same seat. Disconnected players have 90 seconds to return. Empty rooms are deleted after 10 minutes, idle rooms after 2 hours.
+- Players keep a secret `playerId` and the room code in `localStorage`; a refresh or reconnect rejoins the same seat. Other players only ever see a one-way hash of that id, so nobody can take over someone else's seat. Disconnected players have 90 seconds to return; if they drop during picks after everyone else has picked, picks stay open 15 more seconds for them. Empty rooms are deleted after 10 minutes, idle rooms after 2 hours.
 
 ### Rules implemented
 

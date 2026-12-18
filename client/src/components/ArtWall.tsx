@@ -43,8 +43,8 @@ export const ArtWall = memo(function ArtWall({
             }}
           >
             {[...col, ...col].map((id, i) => (
-              <div key={i} className="aspect-square w-full overflow-hidden rounded-2xl bg-white/5 shadow-lg shadow-black/40">
-                <img src={artUrl(id)} alt="" loading="lazy" decoding="async" className="h-full w-full scale-[1.35] object-cover" />
+              <div key={i} className="aspect-square w-full overflow-hidden rounded-2xl bg-neutral-900 shadow-lg shadow-black/40">
+                <img src={artUrl(id)} alt="" decoding="async" fetchPriority="low" className="h-full w-full scale-[1.35] object-cover" />
               </div>
             ))}
           </div>

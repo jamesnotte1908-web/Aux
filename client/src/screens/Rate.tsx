@@ -76,12 +76,9 @@ export function Rate({ state }: { state: ClientState }) {
       </div>
       <div>
         <CountdownBar endsAt={l.endsAt} totalMs={windowMs} color={vibeGradient(r.prompt.vibe, 90)} />
-        <div className="tabular mt-2 flex justify-between text-xs font-medium text-muted">
-          <span>{l.isYours ? 'Your pick is playing' : l.canRate ? 'Rate before the clip ends' : 'Listening'}</span>
-          <span aria-live="off">
-            {l.ratedCount} of {l.raterCount} rated
-          </span>
-        </div>
+        <p className="mt-2 text-xs font-medium text-muted">
+          {l.isYours ? 'Your pick is playing' : l.canRate ? 'Rate before the clip ends' : 'Listening'}
+        </p>
       </div>
 
       <div className="flex min-w-0 items-start gap-3">
@@ -92,7 +89,23 @@ export function Rate({ state }: { state: ClientState }) {
         </div>
       </div>
 
-      <div className="mt-auto">
+      {/* Votes coming in: one pip per listener, filled as they rate. */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-4" aria-live="off">
+        <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
+          {Array.from({ length: l.raterCount }, (_, i) => (
+            <span
+              key={i}
+              className={cx('h-2.5 w-2.5 rounded-full transition-all duration-300', i < l.ratedCount ? 'scale-110' : 'bg-white/15')}
+              style={i < l.ratedCount ? { background: vibeGradient(r.prompt.vibe) } : undefined}
+            />
+          ))}
+        </div>
+        <span className="tabular text-xs font-semibold text-white/50">
+          {l.ratedCount === l.raterCount && l.raterCount > 0 ? 'Everyone has voted' : `${l.ratedCount} of ${l.raterCount} voted`}
+        </span>
+      </div>
+
+      <div>
         {l.isYours ? (
           <div className="relative flex min-h-[88px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-surface/75 text-center backdrop-blur-xl">
             <span className="absolute inset-0 opacity-20" style={{ background: vibeGradient(r.prompt.vibe) }} aria-hidden="true" />

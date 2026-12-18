@@ -56,6 +56,7 @@ export function Lobby({ state }: { state: ClientState }) {
   const [draft, setDraft] = useState<Settings>(state.settings);
   const [copied, setCopied] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
   useBackdrop(null);
 
   const isHost = state.you === state.hostId;
@@ -112,7 +113,7 @@ export function Lobby({ state }: { state: ClientState }) {
         </button>
       </header>
 
-      <div className="flex animate-fade-up flex-col gap-5 pb-36 pt-2">
+      <div className="flex animate-fade-up flex-col gap-5 pb-48 pt-2">
         <Card className="relative overflow-hidden px-5 py-5 text-center">
           <ArtWall ids={lobbyArt} columns={5} speed={80} className="opacity-25" />
           <div className="absolute inset-0 bg-gradient-to-b from-surface/40 via-surface/70 to-surface/95" aria-hidden="true" />
@@ -202,8 +203,14 @@ export function Lobby({ state }: { state: ClientState }) {
         <div className="px-safe mx-auto max-w-md">
           {isHost ? (
             <>
-              <Button onClick={() => void send('game:start')} disabled={missing > 0}>
-                Start game
+              <Button
+                onClick={async () => {
+                  setStarting(true);
+                  if (!(await send('game:start'))) setStarting(false);
+                }}
+                disabled={missing > 0 || starting}
+              >
+                {starting ? 'Starting…' : 'Start game'}
               </Button>
               <p className={cx('mt-2 flex min-h-6 items-center justify-center gap-1 text-center text-xs text-muted', missing === 0 && 'invisible')}>
                 Need {state.minPlayers} players ({missing} more) ·
