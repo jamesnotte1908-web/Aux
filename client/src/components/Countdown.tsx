@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { serverNow } from '../hooks/useServerClock';
 import { cx } from '../lib/format';
 
@@ -34,14 +34,11 @@ export function Countdown({
   endsAt,
   totalMs,
   size = 140,
-  colors = { from: '#5dffa0', to: '#1ed760' },
 }: {
   endsAt: number | null;
   totalMs: number;
   size?: number;
-  colors?: { from: string; to: string };
 }) {
-  const gid = useId();
   const remaining = useRemaining(endsAt);
   const seconds = Math.ceil(remaining / 1000);
   const frac = totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
@@ -56,22 +53,16 @@ export function Countdown({
     <div className="relative shrink-0 rounded-full" style={{ width: size, height: size }}>
       <span
         className={cx('absolute inset-0 rounded-full transition-shadow duration-300', urgent && 'animate-pulse-soft')}
-        style={{ boxShadow: urgent ? '0 0 50px -4px #ff4d4d' : `0 0 50px -12px ${colors.from}` }}
+        style={{ boxShadow: urgent ? '0 0 50px -4px #ff4d4d' : 'none' }}
         aria-hidden="true"
       />
       <svg width={size} height={size} className="relative -rotate-90" aria-hidden="true">
-        <defs>
-          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={colors.from} />
-            <stop offset="1" stopColor={colors.to} />
-          </linearGradient>
-        </defs>
         <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.1)" strokeWidth={stroke} fill="rgba(0,0,0,0.4)" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={urgent ? '#ff4d4d' : `url(#${gid})`}
+          stroke={urgent ? '#ff4d4d' : '#ffffff'}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"

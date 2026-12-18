@@ -19,7 +19,7 @@ export function Prompt({ state }: { state: ClientState }) {
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-7 py-6 text-center">
-        <Countdown endsAt={state.phaseEndsAt} totalMs={state.timing.prompt} colors={VIBE_COLORS[r.prompt.vibe]} />
+        <Countdown endsAt={state.phaseEndsAt} totalMs={state.timing.prompt} />
         <div key={r.prompt.text} className="flex animate-pop flex-col items-center gap-4">
           <span
             className="rounded-full px-4 py-1.5 text-[13px] font-black uppercase tracking-[0.08em] text-black shadow-lg"
