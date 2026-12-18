@@ -53,7 +53,7 @@ export function Countdown({
     <div className="relative shrink-0 rounded-full" style={{ width: size, height: size }}>
       <span
         className={cx('absolute inset-0 rounded-full transition-shadow duration-300', urgent && 'animate-pulse-soft')}
-        style={{ boxShadow: urgent ? '0 0 50px -4px #ff4d4d' : 'none' }}
+        style={{ boxShadow: urgent ? '0 0 50px -4px #ff4d4d' : '0 0 44px -10px rgba(30,215,96,0.55)' }}
         aria-hidden="true"
       />
       <svg width={size} height={size} className="relative -rotate-90" aria-hidden="true">
@@ -62,7 +62,7 @@ export function Countdown({
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={urgent ? '#ff4d4d' : '#ffffff'}
+          stroke={urgent ? '#ff4d4d' : '#1ed760'}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
