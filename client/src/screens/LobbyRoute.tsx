@@ -13,7 +13,7 @@ function WallBackdrop() {
 }
 import { useRoom } from '../hooks/useRoom';
 import { useSocket } from '../hooks/useSocket';
-import { storedName } from '../lib/storage';
+import { storedName, storedRoom } from '../lib/storage';
 import { Game } from './Game';
 import { NameField } from './Host';
 
@@ -41,12 +41,16 @@ export function LobbyRoute() {
     }
     if (attempted.current === code) return;
     attempted.current = code;
-    void join(code).then((res) => {
+    // Coming back to our own room (closed tab, reload): rejoin with our name even if the seat expired.
+    const ours = storedRoom.get() === code;
+    void join(code, ours ? storedName.get() || undefined : undefined).then((res) => {
       if (res.ok) return;
-      if (res.reason === 'name_required') setStatus({ kind: 'need-name' });
+      // Our old room is gone (game over, server restarted): quietly go home instead of an error page.
+      if (ours && res.reason !== 'name_required') navigate('/', { replace: true });
+      else if (res.reason === 'name_required') setStatus({ kind: 'need-name' });
       else setStatus({ kind: 'error', message: res.error });
     });
-  }, [connected, inRoom, code, join, params.code]);
+  }, [connected, inRoom, code, join, params.code, navigate]);
 
   // Kicked or room closed while inside.
   useEffect(() => {

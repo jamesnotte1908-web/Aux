@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROOM_CODE_LENGTH, VIBES, VIBE_LABELS } from '@shared/constants';
 import { isValidRoomCode, normalizeRoomCode } from '@shared/engine/roomCode';
@@ -8,8 +8,10 @@ import { usePlainBackdrop } from '../components/Backdrop';
 import { Button } from '../components/Button';
 import { IconCrown } from '../components/icons';
 import { Screen } from '../components/Layout';
-import { Logo } from '../components/Logo';
-import { useLeaveRoomOnMount, useRoom } from '../hooks/useRoom';
+import { Equalizer, Logo } from '../components/Logo';
+import { useRoom } from '../hooks/useRoom';
+import { isFreshVisit } from '../lib/session';
+import { storedRoom } from '../lib/storage';
 import { artForVibe, artUrl, vibeGradient } from '../lib/vibes';
 
 const STEPS = [
@@ -85,11 +87,19 @@ function SampleRound() {
 
 export function Landing() {
   const navigate = useNavigate();
-  const { notice, setNotice } = useRoom();
+  const { notice, setNotice, state, leave } = useRoom();
   const [code, setCode] = useState('');
+  const [dismissed, setDismissed] = useState(false);
   const valid = isValidRoomCode(code);
   usePlainBackdrop();
-  useLeaveRoomOnMount(true);
+
+  // Still in a game (closed the tab, reloaded, or tapped Back): reopening the site goes straight
+  // back in; navigating here inside the app offers a way back instead.
+  const resumeCode = dismissed ? null : (state?.code ?? storedRoom.get());
+  useEffect(() => {
+    const saved = storedRoom.get();
+    if (saved && isFreshVisit()) navigate(`/lobby/${saved}`, { replace: true });
+  }, [navigate]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -129,6 +139,32 @@ export function Landing() {
         {notice && (
           <div className="mb-4 animate-fade-up rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-center text-sm font-medium text-danger" role="alert">
             {notice}
+          </div>
+        )}
+
+        {resumeCode && (
+          <div className="mb-5 flex animate-fade-up items-center gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-3 pl-4 backdrop-blur-md">
+            <Equalizer height={20} barWidth={3.5} gap={2.5} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">You're still in a game</p>
+              <button
+                type="button"
+                className="text-xs font-semibold text-muted underline-offset-2 hover:underline"
+                onClick={() => {
+                  leave();
+                  setDismissed(true);
+                }}
+              >
+                Leave room {resumeCode}
+              </button>
+            </div>
+            <button
+              type="button"
+              className="min-h-11 rounded-full bg-accent px-5 text-sm font-extrabold text-black transition-transform active:scale-95"
+              onClick={() => navigate(`/lobby/${resumeCode}`)}
+            >
+              Rejoin
+            </button>
           </div>
         )}
 

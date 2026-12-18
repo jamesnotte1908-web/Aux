@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, type SearchResult } from '@shared/index';
+import { DEFAULT_SETTINGS, DURATIONS, type SearchResult } from '@shared/index';
 import { Room } from '../src/room';
 import { addBot, chooseBotSong, driveBots, removeBot } from '../src/bots';
 import { BOT_SONGS } from '../src/botSongs';
@@ -369,6 +369,31 @@ describe('fixes from the full review', () => {
     expect(room.round!.prompt.text).toBe(first); // needs 3 of 4
     room.disconnect('c');
     expect(room.round!.prompt.text).not.toBe(first); // now 2 of 3
+  });
+
+  it('a player who closes the page mid-game keeps their seat however long they are gone', () => {
+    vi.useFakeTimers();
+    const room = room4();
+    room.start('h');
+    room.disconnect('c');
+    vi.advanceTimersByTime(DURATIONS.reconnectGrace + 10);
+    expect(room.isInGame()).toBe(true);
+    expect(room.players.get('c')!.status).toBe('active');
+    room.join('c', null);
+    expect(room.players.get('c')!.connected).toBe(true);
+    // Once the game is over, a player who never came back is cleared out.
+    room.disconnect('c');
+    room.endGameEarly();
+    vi.advanceTimersByTime(DURATIONS.reconnectGrace * 2 + 10);
+    expect(room.players.has('c')).toBe(false);
+  });
+
+  it('a player gone from the lobby frees their seat after the grace', () => {
+    vi.useFakeTimers();
+    const room = room4();
+    room.disconnect('c');
+    vi.advanceTimersByTime(DURATIONS.reconnectGrace + 10);
+    expect(room.players.has('c')).toBe(false);
   });
 
   it('host controls move to a connected player when the host drops', () => {

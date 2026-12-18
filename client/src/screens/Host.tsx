@@ -9,7 +9,7 @@ import { useBackdrop } from '../components/Backdrop';
 import { IconBack, IconDice } from '../components/icons';
 import { Screen } from '../components/Layout';
 import { SectionTitle, SettingsForm } from '../components/SettingsForm';
-import { useLeaveRoomOnMount, useRoom } from '../hooks/useRoom';
+import { useRoom } from '../hooks/useRoom';
 import { useSocket } from '../hooks/useSocket';
 import { storedName } from '../lib/storage';
 
@@ -47,7 +47,6 @@ export function Host() {
   const [name, setName] = useState(() => storedName.get() || randomName());
   const [bots, setBots] = useState(0);
   useBackdrop(null);
-  useLeaveRoomOnMount();
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {

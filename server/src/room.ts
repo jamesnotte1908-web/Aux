@@ -232,10 +232,15 @@ export class Room {
     if (!p || p.isBot) return;
     p.connected = false;
     if (p.disconnectTimer) clearTimeout(p.disconnectTimer);
-    p.disconnectTimer = setTimeout(() => {
+    // Mid-game a dropped player keeps their seat until the game ends (closing the tab, a reload or a
+    // locked phone must not cost them their place). In the lobby the seat frees up after the grace.
+    const expire = () => {
       p.disconnectTimer = null;
-      if (!p.connected) this.removePlayer(playerId);
-    }, DURATIONS.reconnectGrace);
+      if (p.connected || !this.players.has(playerId)) return;
+      if (this.isInGame()) p.disconnectTimer = setTimeout(expire, DURATIONS.reconnectGrace);
+      else this.removePlayer(playerId);
+    };
+    p.disconnectTimer = setTimeout(expire, DURATIONS.reconnectGrace);
     if (this.connectedPresent().filter((x) => !x.isBot).length === 0) this.emptySince = this.now();
     // Don't leave the room without working host controls while the host's phone is asleep.
     if (this.hostId === playerId) {
