@@ -4,7 +4,7 @@ import { cx } from '../lib/format';
 /** Centered mobile column with safe-area padding. */
 export function Screen({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <main className={cx('pt-safe px-safe pb-safe mx-auto flex min-h-dvh w-full max-w-md flex-col', className)}>
+    <main className={cx('pt-safe px-safe pb-safe mx-auto flex min-h-svh w-full max-w-md flex-col', className)}>
       {children}
     </main>
   );

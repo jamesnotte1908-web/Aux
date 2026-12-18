@@ -124,7 +124,7 @@ export function Landing() {
 
   return (
     <Screen className="!pt-0">
-      <section className="relative -mx-5 mb-2 flex h-[min(54dvh,440px)] min-h-[330px] flex-col justify-end overflow-hidden pb-5">
+      <section className="relative -mx-5 mb-2 flex h-[min(54svh,440px)] min-h-[330px] flex-col justify-end overflow-hidden pb-5">
         <ArtWall ids={HERO_ART} columns={5} speed={55} className="opacity-60" />
         <div className="absolute inset-0 bg-gradient-to-b from-bg/40 via-bg/50 to-bg" />
         <div
