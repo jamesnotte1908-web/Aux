@@ -191,6 +191,8 @@ export class Room {
       disconnectTimer: null,
     };
     this.players.set(id, player);
+    const host = this.players.get(this.hostId);
+    if (!isBot && (!host || host.status === 'left' || host.isBot)) this.hostId = id;
     this.emptySince = null;
     this.changed();
     return player;

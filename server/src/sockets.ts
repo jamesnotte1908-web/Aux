@@ -4,6 +4,7 @@ import { randomName, sanitizeName } from '@shared/engine/names';
 import type { Ack, Settings } from '@shared/types';
 import type { ZodType } from 'zod';
 import { addBot } from './bots';
+import { RateLimiter } from './search/cache';
 import type { Room } from './room';
 import type { RoomManager } from './rooms';
 import {
@@ -35,8 +36,13 @@ export function broadcastRoom(io: Server, room: Room): void {
 }
 
 export function registerSockets(io: Server, manager: RoomManager, opts: { devTools: boolean }): void {
+  // Abuse guard: room creation / join attempts per client address.
+  const createLimiter = new RateLimiter(10, 60_000);
+  const joinLimiter = new RateLimiter(60, 60_000);
+
   io.on('connection', (socket: Socket) => {
     const data = socket.data as SocketData;
+    const ip = (socket.handshake.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() || socket.handshake.address;
 
     const attach = (room: Room, playerId: string) => {
       if (data.code && data.code !== room.code) socket.leave(`player:${data.code}:${data.playerId}`);
@@ -87,6 +93,7 @@ export function registerSockets(io: Server, manager: RoomManager, opts: { devToo
 
     socket.on('room:create', (payload: unknown, ack?: unknown) => {
       const reply = safeAck(ack);
+      if (!createLimiter.allow(ip)) return reply({ ok: false, error: 'Too many new rooms, wait a minute' });
       const res = createSchema.safeParse(payload);
       if (!res.success) return reply({ ok: false, error: res.error.issues[0]?.message ?? 'Invalid settings' });
       const name = sanitizeName(res.data.name) || randomName();
@@ -97,6 +104,7 @@ export function registerSockets(io: Server, manager: RoomManager, opts: { devToo
 
     socket.on('room:join', (payload: unknown, ack?: unknown) => {
       const reply = safeAck(ack);
+      if (!joinLimiter.allow(ip)) return reply({ ok: false, error: 'Too many attempts, wait a minute' });
       const res = joinSchema.safeParse(payload);
       if (!res.success) return reply({ ok: false, error: 'Invalid join request' });
       const code = normalizeRoomCode(res.data.code);

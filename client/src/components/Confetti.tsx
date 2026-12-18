@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 const COLORS = ['#1ed760', '#ffffff', '#ffd166', '#7c5cff', '#ff6b9a', '#3ad0ff'];
 
@@ -54,5 +55,5 @@ export function Confetti({ duration = 4500 }: { duration?: number }) {
       window.removeEventListener('resize', resize);
     };
   }, [duration]);
-  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-40 h-full w-full" aria-hidden="true" />;
+  return createPortal(<canvas ref={ref} className="pointer-events-none fixed inset-0 z-40 h-full w-full" aria-hidden="true" />, document.body);
 }
