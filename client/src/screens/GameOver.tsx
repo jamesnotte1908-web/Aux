@@ -5,6 +5,7 @@ import { Avatar } from '../components/Avatar';
 import { useBackdrop } from '../components/Backdrop';
 import { Button } from '../components/Button';
 import { Confetti } from '../components/Confetti';
+import { CountdownText } from '../components/Countdown';
 import { IconCrown } from '../components/icons';
 import { useRoom } from '../hooks/useRoom';
 import { cx } from '../lib/format';
@@ -97,11 +98,23 @@ export function GameOver({ state }: { state: ClientState }) {
             }}
             disabled={restarting}
           >
-            {restarting ? 'Setting up…' : 'Play again'}
+            {restarting ? 'Setting up…' : state.isPublic && state.phaseEndsAt ? (
+              <>
+                Play again · <CountdownText endsAt={state.phaseEndsAt} />
+              </>
+            ) : (
+              'Play again'
+            )}
           </Button>
         ) : (
-          <div className="flex min-h-14 items-center justify-center rounded-full bg-white/[0.06] text-sm font-semibold text-muted">
-            Waiting for the host to start a rematch…
+          <div className="flex min-h-14 items-center justify-center gap-1 rounded-full bg-white/[0.06] text-sm font-semibold text-muted">
+            {state.isPublic && state.phaseEndsAt ? (
+              <>
+                Next game in <CountdownText endsAt={state.phaseEndsAt} className="font-black text-accent" />
+              </>
+            ) : (
+              'Waiting for the host to start a rematch…'
+            )}
           </div>
         )}
         <Button

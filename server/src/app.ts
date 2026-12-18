@@ -61,6 +61,10 @@ export function createApp(config: ServerConfig): AppHandle {
     res.json({ ok: true, rooms: manager.rooms.size });
   });
 
+  app.get('/api/public', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json(manager.publicStats());
+  });
+
   app.get('/api/search', async (req, res) => {
     const ip = req.ip ?? 'unknown';
     if (!limiter.allow(ip)) {

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import { normalizeRoomCode } from '@shared/engine/roomCode';
 import { randomName, sanitizeName } from '@shared/engine/names';
-import type { Ack, Settings } from '@shared/types';
+import { QUICK_PLAY_SETTINGS, type Ack, type Settings } from '@shared/types';
 import { MAX_PLAYERS } from '@shared/constants';
 import type { ZodType } from 'zod';
 import { addBot, removeBot } from './bots';
@@ -13,6 +13,7 @@ import {
   createSchema,
   joinSchema,
   kickSchema,
+  quickSchema,
   rateSchema,
   reactSchema,
   settingsUpdateSchema,
@@ -117,7 +118,7 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
       if (!res.success) return reply({ ok: false, error: res.error.issues[0]?.message ?? 'Invalid settings' });
       const name = sanitizeName(res.data.name) || randomName();
       const id = publicIdFor(res.data.playerId);
-      const room = manager.create({ id, name }, res.data.settings as Settings);
+      const room = manager.create({ id, name }, res.data.settings as Settings, { isPublic: res.data.isPublic });
       for (let i = 0; i < (res.data.bots ?? 0) && room.present().length < MAX_PLAYERS; i++) addBot(room);
       attach(room, id);
       reply({ ok: true, code: room.code });
@@ -137,6 +138,27 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
       if ('error' in result) return reply({ ok: false, error: result.error, reason: result.reason ?? 'refused' });
       attach(room, id);
       reply({ ok: true, code: room.code, rejoined: result.rejoined });
+    });
+
+    // Quick play: drop into an open public room, or open a new one others will be matched into.
+    socket.on('room:quick', (payload: unknown, ack?: unknown) => {
+      const reply = safeAck(ack);
+      if (!joinLimiter.allow(ip)) return reply({ ok: false, error: 'Too many attempts, wait a minute' });
+      const res = quickSchema.safeParse(payload);
+      if (!res.success) return reply({ ok: false, error: 'Invalid request' });
+      const name = sanitizeName(res.data.name ?? '') || randomName();
+      const id = publicIdFor(res.data.playerId);
+      let room = manager.findPublic(id);
+      if (room) {
+        const result = room.join(id, name);
+        if ('error' in result) room = null;
+      }
+      if (!room) {
+        if (!createLimiter.allow(ip)) return reply({ ok: false, error: 'Too many new rooms, wait a minute' });
+        room = manager.create({ id, name }, { ...QUICK_PLAY_SETTINGS }, { isPublic: true });
+      }
+      attach(room, id);
+      reply({ ok: true, code: room.code });
     });
 
     on('room:settings', settingsUpdateSchema, ({ room, playerId }, p) => room.updateSettings(playerId, p.settings as Settings));

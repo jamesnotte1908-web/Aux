@@ -1,3 +1,4 @@
+import { randomName } from '@shared/engine/names';
 import {
   APP_NAME,
   DURATIONS,
@@ -5,6 +6,7 @@ import {
   MAX_PLAYERS,
   MAX_PROMPT_SKIPS,
   MIN_PLAYERS,
+  PUBLIC_MIN_HUMANS,
   REACTIONS,
   REACTION_BURST,
   REACTION_WINDOW_MS,
@@ -96,6 +98,8 @@ export class Room {
   pendingSuddenDeath: string[] = [];
   lastActivity: number;
   emptySince: number | null = null;
+  /** Open to randoms (Quick play): auto-starts, rolls into the next game, no instant host kicks. */
+  isPublic = false;
   private timer: NodeJS.Timeout | null = null;
   private earlyTimer: NodeJS.Timeout | null = null;
   private changeQueued = false;
@@ -201,6 +205,7 @@ export class Room {
     if (!isBot && (!host || host.status === 'left' || host.isBot)) this.hostId = id;
     this.emptySince = null;
     this.changed();
+    this.checkAutoStart();
     return player;
   }
 
@@ -231,6 +236,7 @@ export class Room {
     }
     this.emptySince = null;
     this.changed();
+    this.checkAutoStart();
   }
 
   disconnect(playerId: string): void {
@@ -254,6 +260,7 @@ export class Room {
       if (next) this.hostId = next.id;
     }
     this.changed();
+    this.checkAutoStart();
     // A refresh must not cost the player their pick: picks close early only after a short grace.
     this.checkAllSubmitted();
     this.checkSkip();
@@ -282,6 +289,7 @@ export class Room {
     }
     if (this.present().filter((x) => !x.isBot).length === 0) this.emptySince = this.emptySince ?? this.now();
     this.changed();
+    this.checkAutoStart();
 
     if (this.isInGame()) {
       const remaining = this.present().length;
@@ -311,7 +319,8 @@ export class Room {
     if (voterId === targetId) return "You can't kick yourself";
     const target = this.players.get(targetId);
     if (!target || target.status === 'left') return 'Player not found';
-    if (voterId === this.hostId) {
+    // In a public room nobody can kick alone: randoms vote.
+    if (voterId === this.hostId && !this.isPublic) {
       this.kick(targetId);
       return null;
     }
@@ -380,6 +389,11 @@ export class Room {
   playAgain(playerId: string): Result {
     if (playerId !== this.hostId) return 'Only the host can restart';
     if (this.phase !== 'gameover') return 'The game is still running';
+    this.backToLobby();
+    return null;
+  }
+
+  private backToLobby(): void {
     this.clearTimers();
     for (const [id, p] of this.players) {
       if (p.status === 'left') this.players.delete(id);
@@ -395,7 +409,35 @@ export class Room {
     this.standings = null;
     this.pendingSuddenDeath = [];
     this.enterPhase('lobby', null, null);
-    return null;
+    this.checkAutoStart();
+  }
+
+  /** Public rooms count down on their own once enough people are in, so nobody waits on an idle host. */
+  checkAutoStart(): void {
+    if (!this.isPublic || this.phase !== 'lobby') return;
+    const humans = this.connectedPresent().filter((p) => !p.isBot).length;
+    if (humans >= PUBLIC_MIN_HUMANS) {
+      if (this.phaseEndsAt !== null) return;
+      const ms = this.ms(DURATIONS.publicAutoStart);
+      this.phaseEndsAt = this.now() + ms;
+      this.setTimer(ms, () => this.autoStart());
+      this.changed();
+    } else if (this.phaseEndsAt !== null) {
+      this.phaseEndsAt = null;
+      this.clearTimers();
+      this.changed();
+    }
+  }
+
+  private autoStart(): void {
+    if (this.phase !== 'lobby') return;
+    let n = 0;
+    while (this.present().length < this.minPlayers && this.present().length < MAX_PLAYERS) {
+      n += 1;
+      this.addPlayer(`bot-auto-${this.code}-${Date.now().toString(36)}-${n}`, randomName(), true);
+    }
+    this.phaseEndsAt = null;
+    if (this.start(this.hostId) !== null) this.checkAutoStart();
   }
 
   // ---------------------------------------------------------------- rounds
@@ -642,7 +684,8 @@ export class Room {
       winners,
       this.settings.mode,
     );
-    this.enterPhase('gameover', null, null);
+    if (this.isPublic) this.enterPhase('gameover', this.ms(DURATIONS.publicNextGame), () => this.backToLobby());
+    else this.enterPhase('gameover', null, null);
   }
 
   /** Not enough players left: end with current standings. */
@@ -729,6 +772,7 @@ export class Room {
       serverNow: this.now(),
       players: this.publicPlayers(),
       hostId: this.hostId,
+      isPublic: this.isPublic,
       devTools: this.deps.devTools,
       minPlayers: this.minPlayers,
       maxPlayers: MAX_PLAYERS,

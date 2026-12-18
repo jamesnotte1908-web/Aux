@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import type { ClientState, Settings } from '@shared/types';
 import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
-import { IconCheck, IconCopy, IconShare } from '../components/icons';
+import { IconCheck, IconCopy, IconGlobe, IconShare } from '../components/icons';
+import { CountdownText } from '../components/Countdown';
 import { Card, Pill, Screen } from '../components/Layout';
 import { Equalizer, Logo } from '../components/Logo';
 import { ArtWall } from '../components/ArtWall';
@@ -90,6 +91,11 @@ export function Lobby({ state }: { state: ClientState }) {
             style={{ background: 'radial-gradient(70% 60% at 50% 0%, rgba(30,215,96,0.25), transparent 70%)' }}
           />
           <div className="relative">
+          {state.isPublic && (
+            <p className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-full bg-accent/15 px-3 py-1 text-xs font-bold text-accent">
+              <IconGlobe width={14} height={14} /> Public room · randoms can join
+            </p>
+          )}
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-white/70">Room code</p>
           <p className="tabular mt-1 text-[60px] font-black leading-none tracking-[0.18em] drop-shadow-[0_4px_30px_rgba(30,215,96,0.45)]" aria-label={`Room code ${state.code.split('').join(' ')}`}>
             {state.code}
@@ -166,6 +172,21 @@ export function Lobby({ state }: { state: ClientState }) {
 
       <div className="pb-safe fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-bg via-bg/95 to-transparent pt-10">
         <div className="px-safe mx-auto max-w-md">
+          {state.isPublic && (
+            <p className="mb-2.5 flex items-center justify-center gap-2 text-center text-sm font-semibold" role="status">
+              {state.phaseEndsAt ? (
+                <>
+                  <span className="h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
+                  Starting in <CountdownText endsAt={state.phaseEndsAt} className="font-black text-accent" />
+                </>
+              ) : (
+                <>
+                  <Equalizer height={14} barWidth={3} gap={2} />
+                  <span className="text-muted">Looking for randoms · starts once someone joins</span>
+                </>
+              )}
+            </p>
+          )}
           {isHost ? (
             <>
               <Button
@@ -192,7 +213,7 @@ export function Lobby({ state }: { state: ClientState }) {
           ) : (
             <div className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-white/[0.06] font-semibold text-muted">
               <Equalizer height={16} barWidth={3} gap={2} />
-              Waiting for the host to start…
+              {state.isPublic ? 'Hang tight, the game starts on its own' : 'Waiting for the host to start…'}
             </div>
           )}
         </div>

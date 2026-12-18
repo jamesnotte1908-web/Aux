@@ -54,3 +54,9 @@ export const IconPlus = (p: P) => (
 export const IconMinus = (p: P) => (
   <svg {...base} {...p}><path d="M5 12h14" /></svg>
 );
+export const IconGlobe = (p: P) => (
+  <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z" /></svg>
+);
+export const IconBolt = (p: P) => (
+  <svg {...base} {...p}><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" /></svg>
+);

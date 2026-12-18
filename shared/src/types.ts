@@ -31,6 +31,9 @@ export const DEFAULT_SETTINGS: Settings = {
   submissionType: 'youtube',
 };
 
+/** Settings for rooms created by Quick play: everyone plays every round. */
+export const QUICK_PLAY_SETTINGS: Settings = { ...DEFAULT_SETTINGS, mode: 'classic', rounds: 5 };
+
 export interface Prompt {
   id: string;
   text: string;
@@ -144,6 +147,8 @@ export interface ClientState {
   serverNow: number;
   players: PublicPlayer[];
   hostId: string;
+  /** Open to randoms through Quick play. */
+  isPublic: boolean;
   devTools: boolean;
   minPlayers: number;
   maxPlayers: number;

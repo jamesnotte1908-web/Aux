@@ -23,6 +23,7 @@ export const createSchema = z.object({
   name,
   settings: settingsSchema,
   bots: z.number().int().min(0).max(MAX_PLAYERS - 1).optional(),
+  isPublic: z.boolean().optional(),
 });
 export const joinSchema = z.object({ code: z.string().min(1).max(10), playerId, name: name.optional() });
 export const settingsUpdateSchema = z.object({ settings: settingsSchema });
@@ -38,3 +39,4 @@ export const rateSchema = z.object({ index: z.number().int().min(0).max(100), va
 export const kickSchema = z.object({ targetId: z.string().min(1).max(64) });
 export const syncSchema = z.object({ clientTime: z.number().finite() });
 export const reactSchema = z.object({ r: z.number().int().min(0).max(31) });
+export const quickSchema = z.object({ playerId, name: name.optional() });

@@ -6,7 +6,8 @@ import { DEFAULT_SETTINGS, type Settings } from '@shared/types';
 import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
 import { useBackdrop } from '../components/Backdrop';
-import { IconBack, IconDice } from '../components/icons';
+import { IconBack, IconDice, IconGlobe } from '../components/icons';
+import { cx } from '../lib/format';
 import { Screen } from '../components/Layout';
 import { SectionTitle, SettingsForm } from '../components/SettingsForm';
 import { useRoom } from '../hooks/useRoom';
@@ -46,12 +47,13 @@ export function Host() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [name, setName] = useState(() => storedName.get() || randomName());
   const [bots, setBots] = useState(0);
+  const [isPublic, setIsPublic] = useState(false);
   useBackdrop(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     setBusy(true);
-    const res = await create(settings, name.trim() || randomName(), bots);
+    const res = await create(settings, name.trim() || randomName(), bots, isPublic);
     setBusy(false);
     if (res.ok) navigate(`/lobby/${res.code}`);
     else toast(res.error);
@@ -84,6 +86,24 @@ export function Host() {
             onAdd={() => setBots((b) => Math.min(MAX_PLAYERS - 1, b + 1))}
             onRemove={() => setBots((b) => Math.max(0, b - 1))}
           />
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isPublic}
+            onClick={() => setIsPublic((v) => !v)}
+            className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface/75 px-4 py-3 text-left backdrop-blur-xl"
+          >
+            <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', isPublic ? 'bg-accent/15 text-accent' : 'bg-white/[0.06] text-muted')}>
+              <IconGlobe width={20} height={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">Open to randoms</span>
+              <span className="block text-[13px] leading-snug text-muted">Quick play can drop strangers into your lobby. It starts on its own once 2 people are in.</span>
+            </span>
+            <span className={cx('relative h-7 w-12 shrink-0 rounded-full transition-colors', isPublic ? 'bg-accent' : 'bg-white/15')}>
+              <span className={cx('absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-[left]', isPublic ? 'left-6' : 'left-1')} />
+            </span>
+          </button>
         </section>
       </div>
 

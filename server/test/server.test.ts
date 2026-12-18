@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS, DURATIONS, type SearchResult } from '@shared/index';
+import { DEFAULT_SETTINGS, DURATIONS, QUICK_PLAY_SETTINGS, type SearchResult } from '@shared/index';
 import { Room } from '../src/room';
+import { RoomManager } from '../src/rooms';
 import { addBot, chooseBotSong, driveBots, removeBot } from '../src/bots';
 import { BOT_SONGS } from '../src/botSongs';
 import { publicIdFor } from '../src/sockets';
@@ -449,5 +450,72 @@ describe('fixes from the full review', () => {
     room.removePlayer('c');
     expect(room.phase).toBe('gameover');
     expect('player' in room.join('late', 'Late')).toBe(true);
+  });
+});
+
+describe('quick play (public rooms)', () => {
+  let manager: RoomManager;
+  afterEach(() => {
+    manager?.close();
+    vi.useRealTimers();
+  });
+  const make = () => {
+    manager = new RoomManager({ timeScale: 1, devTools: false, onChange: () => {} });
+    return manager;
+  };
+
+  it('matches randoms into the same open lobby, never into private rooms', () => {
+    vi.useFakeTimers();
+    const m = make();
+    m.create({ id: 'friend', name: 'F' }, { ...QUICK_PLAY_SETTINGS });
+    expect(m.findPublic('x')).toBeNull();
+    const open = m.create({ id: 'r1', name: 'R1' }, { ...QUICK_PLAY_SETTINGS }, { isPublic: true });
+    expect(m.findPublic('r2')).toBe(open);
+    open.join('r2', 'R2');
+    // a fuller lobby wins over an emptier one
+    m.create({ id: 'r3', name: 'R3' }, { ...QUICK_PLAY_SETTINGS }, { isPublic: true });
+    expect(m.findPublic('r4')).toBe(open);
+    expect(m.publicStats().openRooms).toBe(2);
+  });
+
+  it('a public lobby counts down once two people are in, fills with bots and starts', () => {
+    vi.useFakeTimers();
+    const m = make();
+    const room = m.create({ id: 'r1', name: 'R1' }, { ...QUICK_PLAY_SETTINGS }, { isPublic: true });
+    expect(room.phaseEndsAt).toBeNull();
+    room.join('r2', 'R2');
+    expect(room.phaseEndsAt).not.toBeNull();
+    room.removePlayer('r2');
+    expect(room.phaseEndsAt).toBeNull(); // cancelled
+    room.join('r2', 'R2');
+    vi.advanceTimersByTime(DURATIONS.publicAutoStart + 10);
+    expect(room.isInGame()).toBe(true);
+    expect(room.present().length).toBeGreaterThanOrEqual(3);
+    expect(m.findPublic('r9')).toBeNull(); // in-game rooms aren't offered
+  });
+
+  it('a finished public game rolls into the next lobby on its own', () => {
+    vi.useFakeTimers();
+    const m = make();
+    const room = m.create({ id: 'r1', name: 'R1' }, { ...QUICK_PLAY_SETTINGS }, { isPublic: true });
+    room.join('r2', 'R2');
+    room.join('r3', 'R3');
+    room.start('r1');
+    room.endGameEarly();
+    expect(room.phase).toBe('gameover');
+    vi.advanceTimersByTime(DURATIONS.publicNextGame + 10);
+    expect(room.phase).toBe('lobby');
+  });
+
+  it('the host of a public room cannot kick alone', () => {
+    const m = make();
+    const room = m.create({ id: 'r1', name: 'R1' }, { ...QUICK_PLAY_SETTINGS }, { isPublic: true });
+    room.join('r2', 'R2');
+    room.join('r3', 'R3');
+    room.join('r4', 'R4');
+    room.voteKick('r1', 'r4');
+    expect(room.players.has('r4')).toBe(true);
+    room.voteKick('r2', 'r4');
+    expect(room.players.has('r4')).toBe(false);
   });
 });

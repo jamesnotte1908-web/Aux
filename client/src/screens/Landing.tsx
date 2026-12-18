@@ -6,11 +6,13 @@ import { ArtWall } from '../components/ArtWall';
 import { Avatar } from '../components/Avatar';
 import { usePlainBackdrop } from '../components/Backdrop';
 import { Button } from '../components/Button';
-import { IconCrown } from '../components/icons';
+import { IconBolt, IconCrown } from '../components/icons';
 import { Screen } from '../components/Layout';
 import { Equalizer, Logo } from '../components/Logo';
 import { useRoom } from '../hooks/useRoom';
 import { isFreshVisit } from '../lib/session';
+import { apiUrl } from '../lib/config';
+import { useSocket } from '../hooks/useSocket';
 import { storedRoom } from '../lib/storage';
 import { artForVibe, artUrl, vibeGradient } from '../lib/vibes';
 
@@ -87,7 +89,19 @@ function SampleRound() {
 
 export function Landing() {
   const navigate = useNavigate();
-  const { notice, setNotice, state, leave } = useRoom();
+  const { notice, setNotice, state, leave, quickPlay, toast } = useRoom();
+  const { connected } = useSocket();
+  const [finding, setFinding] = useState(false);
+  const online = usePublicStats();
+
+  const findGame = async () => {
+    setFinding(true);
+    setNotice(null);
+    const res = await quickPlay();
+    setFinding(false);
+    if (res.ok) navigate(`/lobby/${res.code}`);
+    else toast(res.error);
+  };
   const [code, setCode] = useState('');
   const [dismissed, setDismissed] = useState(false);
   const valid = isValidRoomCode(code);
@@ -168,6 +182,34 @@ export function Landing() {
           </div>
         )}
 
+        <div className="flex animate-fade-up flex-col gap-2" style={{ animationDelay: '30ms' }}>
+          <button
+            type="button"
+            onClick={() => void findGame()}
+            disabled={finding || !connected}
+            className="glow-accent relative flex min-h-[68px] items-center gap-3.5 overflow-hidden rounded-2xl px-5 text-left text-black transition-transform active:scale-[0.98] disabled:opacity-70"
+            style={{ background: 'linear-gradient(110deg, #1ed760 0%, #5dffa0 45%, #ffc83d 100%)' }}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/85 text-[#5dffa0]">
+              <IconBolt width={20} height={20} fill="currentColor" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-black leading-tight">{finding ? 'Finding a game…' : 'Quick play'}</span>
+              <span className="block text-[13px] font-semibold text-black/65">Play with randoms right now</span>
+            </span>
+            {online !== null && online.playersOnline > 0 && (
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-1 text-xs font-bold text-white">
+                <span className="h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
+                {online.playersOnline} online
+              </span>
+            )}
+          </button>
+        </div>
+
+        <div className="my-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-widest text-white/30" aria-hidden="true">
+          <span className="h-px flex-1 bg-white/10" /> or play with friends <span className="h-px flex-1 bg-white/10" />
+        </div>
+
         <form onSubmit={submit} className="flex animate-fade-up flex-col gap-3" style={{ animationDelay: '60ms' }}>
           <label htmlFor="code" className="sr-only">
             Enter room code
@@ -225,4 +267,24 @@ export function Landing() {
       </div>
     </Screen>
   );
+}
+
+/** Live count of people playing (refreshed every 20s), or null before the first answer. */
+function usePublicStats(): { playersOnline: number; openRooms: number } | null {
+  const [stats, setStats] = useState<{ playersOnline: number; openRooms: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch(apiUrl('/api/public'))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => alive && d && typeof d.playersOnline === 'number' && setStats(d))
+        .catch(() => {});
+    load();
+    const id = setInterval(load, 20_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
+  return stats;
 }

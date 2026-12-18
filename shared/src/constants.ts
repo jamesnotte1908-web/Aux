@@ -41,6 +41,10 @@ export const DURATIONS = {
   reconnectGrace: 90_000,
   /** Picks stay open this long for a player who dropped after everyone else picked. */
   pickReconnectGrace: 15000,
+  /** Public rooms: countdown before a lobby with enough people starts on its own. */
+  publicAutoStart: 30_000,
+  /** Public rooms: time on the game-over screen before the next game's lobby opens. */
+  publicNextGame: 25_000,
 } as const;
 
 /** Room code alphabet without ambiguous characters (no I, L, O, 0, 1). */
@@ -52,3 +56,6 @@ export const REACTIONS = ['🔥', '🕺', '😍', '😭', '💀', '🤢'] as con
 /** At most this many reactions per player per window. */
 export const REACTION_BURST = 8;
 export const REACTION_WINDOW_MS = 3_000;
+
+/** Public rooms auto-start once this many connected (human) players are in the lobby; bots fill the rest. */
+export const PUBLIC_MIN_HUMANS = 2;

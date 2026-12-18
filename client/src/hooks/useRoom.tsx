@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Ack, ClientState, Settings } from '@shared/types';
+import { randomName } from '@shared/engine/names';
 import { getPlayerId, storedName, storedRoom } from '../lib/storage';
 import { useSocket } from './useSocket';
 
@@ -18,7 +19,9 @@ interface RoomCtx {
   notice: string | null;
   setNotice: (n: string | null) => void;
   toast: (text: string, tone?: Toast['tone']) => void;
-  create: (settings: Settings, name: string, bots?: number) => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
+  create: (settings: Settings, name: string, bots?: number, isPublic?: boolean) => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
+  /** Join a random open game (or open one others get matched into). */
+  quickPlay: () => Promise<{ ok: true; code: string } | { ok: false; error: string }>;
   join: (code: string, name?: string) => Promise<JoinResult>;
   leave: () => void;
   send: (event: string, payload?: unknown) => Promise<boolean>;
@@ -101,11 +104,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   const leave = leaveCurrent;
 
   const create = useCallback<RoomCtx['create']>(
-    async (settings, name, bots = 0) => {
+    async (settings, name, bots = 0, isPublic = false) => {
       storedName.set(name);
       leaveCurrent();
       leftCode.current = null;
-      const res = await emitAck<{ code: string }>(socket, 'room:create', { playerId, name, settings, bots });
+      const res = await emitAck<{ code: string }>(socket, 'room:create', { playerId, name, settings, bots, isPublic });
       if (!res.ok) return { ok: false, error: res.error };
       activeCode.current = res.code;
       storedRoom.set(res.code);
@@ -113,6 +116,18 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     },
     [socket, playerId, leaveCurrent],
   );
+
+  const quickPlay = useCallback<RoomCtx['quickPlay']>(async () => {
+    leaveCurrent();
+    leftCode.current = null;
+    const name = storedName.get() || randomName();
+    storedName.set(name);
+    const res = await emitAck<{ code: string }>(socket, 'room:quick', { playerId, name });
+    if (!res.ok) return { ok: false, error: res.error };
+    activeCode.current = res.code;
+    storedRoom.set(res.code);
+    return { ok: true, code: res.code };
+  }, [socket, playerId, leaveCurrent]);
 
   const join = useCallback<RoomCtx['join']>(
     async (code, name) => {
@@ -142,7 +157,7 @@ export function RoomProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <Ctx.Provider value={{ state, playerId, toasts, notice, setNotice, toast, create, join, leave, send }}>
+    <Ctx.Provider value={{ state, playerId, toasts, notice, setNotice, toast, create, quickPlay, join, leave, send }}>
       {children}
     </Ctx.Provider>
   );
