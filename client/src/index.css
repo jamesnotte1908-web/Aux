@@ -22,6 +22,7 @@
   --animate-marquee: marquee 28s linear infinite;
   --animate-hue: hue-shift 8s ease-in-out infinite alternate;
   --animate-spin-slow: spin 14s linear infinite;
+  --animate-tick: tick 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-pop-in: pop-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
   @keyframes fade-up {
@@ -55,6 +56,10 @@
   @keyframes hue-shift {
     from { background-position: 0% 50%; }
     to { background-position: 100% 50%; }
+  }
+  @keyframes tick {
+    0% { opacity: 0.35; transform: scale(1.22); }
+    100% { opacity: 1; transform: scale(1); }
   }
   @keyframes pop-in {
     0% { opacity: 0; transform: scale(0.6); }
@@ -116,6 +121,17 @@
   }
   .glow-accent { box-shadow: 0 10px 34px -10px rgba(30, 215, 96, 0.65); }
   .eq-bar { transform-origin: 50% 100%; }
+  /* Countdown digits: proportional so a lone "1" is truly centered; trimmed to the cap height
+     so the number is optically centered vertically in the ring. */
+  .countdown-num {
+    display: block;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    padding-left: 0.02em; /* balances the trailing letter-spacing */
+    font-variant-numeric: proportional-nums lining-nums;
+    font-feature-settings: 'pnum', 'lnum';
+    text-box: trim-both cap alphabetic;
+  }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { scrollbar-width: none; }
 }
