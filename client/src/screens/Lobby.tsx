@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ClientState, Settings } from '@shared/types';
 import { BotStepper } from '../components/BotStepper';
@@ -16,6 +16,10 @@ import { Sheet } from '../components/Sheet';
 import { useBackdrop } from '../components/Backdrop';
 import { useRoom } from '../hooks/useRoom';
 import { cx } from '../lib/format';
+
+/** How long someone waits alone in a public lobby before we offer bots, and how many seats bots fill. */
+const ALONE_OFFER_MS = 15_000;
+const BOT_FILL_TO = 4;
 
 export function Lobby({ state }: { state: ClientState }) {
   const { send, leave, toast } = useRoom();
@@ -36,6 +40,23 @@ export function Lobby({ state }: { state: ClientState }) {
   const missing = Math.max(0, state.minPlayers - present.length);
   const botCount = present.filter((p) => p.isBot).length;
   const full = present.length >= state.maxPlayers;
+  const humansHere = present.filter((p) => !p.isBot && p.connected).length;
+  // Public room with nobody else around for a while: offer to just play with bots.
+  const alone = state.isPublic && isHost && humansHere <= 1;
+  const [waitedLong, setWaitedLong] = useState(false);
+  useEffect(() => {
+    setWaitedLong(false);
+    if (!alone) return;
+    const t = setTimeout(() => setWaitedLong(true), ALONE_OFFER_MS);
+    return () => clearTimeout(t);
+  }, [alone]);
+
+  const playWithBots = async () => {
+    setStarting(true);
+    const need = Math.max(0, BOT_FILL_TO - present.length);
+    for (let i = 0; i < need; i++) if (!(await send('bot:add'))) break;
+    if (!(await send('game:start'))) setStarting(false);
+  };
 
   const botAction = async (event: 'bot:add' | 'bot:remove', times = 1) => {
     setBotBusy(true);
@@ -182,12 +203,19 @@ export function Lobby({ state }: { state: ClientState }) {
               ) : (
                 <>
                   <Equalizer height={14} barWidth={3} gap={2} />
-                  <span className="text-muted">Looking for randoms · starts once someone joins</span>
+                  <span className="text-muted">Looking for randoms…</span>
                 </>
               )}
             </p>
           )}
-          {isHost ? (
+          {alone && waitedLong ? (
+            <div className="animate-pop">
+              <Button onClick={() => void playWithBots()} disabled={starting}>
+                {starting ? 'Starting…' : 'Play with bots now'}
+              </Button>
+              <p className="mt-2 min-h-6 text-center text-xs text-muted">No one around yet. Randoms who tap Quick play can join the next game.</p>
+            </div>
+          ) : isHost ? (
             <>
               <Button
                 onClick={async () => {
