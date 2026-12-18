@@ -101,6 +101,13 @@ export function createApp(config: ServerConfig): AppHandle {
       io.in(`player:${room.code}:${playerId}`).socketsLeave(`player:${room.code}:${playerId}`);
     },
     onPhase: driveBots,
+    onReaction: (room, fromId, r) => {
+      // Anonymous on purpose: reactions must not give away whose song is playing.
+      for (const p of room.players.values()) {
+        if (p.isBot || p.id === fromId || !p.connected) continue;
+        io.to(`player:${room.code}:${p.id}`).emit('room:reaction', { r });
+      }
+    },
   });
   registerSockets(io, manager, { devTools: config.devTools });
 

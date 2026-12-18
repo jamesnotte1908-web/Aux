@@ -59,6 +59,14 @@ export function botRating(onVibe: boolean): number {
   return randomItem(base) ?? 3;
 }
 
+/** Reactions (indexes into REACTIONS) a bot throws for a song it rates `rating`. Often none. */
+export function botReactions(rating: number): number[] {
+  if (Math.random() < 0.3) return [];
+  const pool = rating >= 5 ? [0, 0, 1, 2] : rating >= 4 ? [0, 1, 2] : rating === 3 ? [3, 1] : [4, 4, 5, 3];
+  const count = Math.random() < 0.3 ? 2 : 1;
+  return Array.from({ length: count }, () => randomItem(pool) ?? 0);
+}
+
 export function driveBots(room: Room): void {
   const bots = room.present().filter((p) => p.isBot);
   if (bots.length === 0) return;
@@ -91,14 +99,22 @@ export function driveBots(room: Room): void {
     if (!listen || !r) return;
     const songId = r.submissions.get(listen.authorId)?.videoId;
     const onVibe = BOT_SONGS.find((s) => s.videoId === songId)?.vibes.includes(r.vibe) ?? Math.random() < 0.6;
+    const lead = Math.max(0, listen.startsAt - Date.now());
+    const clipMs = room.scaled(room.settings.clipLength * 1000);
+    const stillPlaying = () => {
+      const now = room.currentListen();
+      return !!now && now.index === listen.index && room.roundNumber !== 0;
+    };
     for (const bot of bots) {
+      const rating = botRating(onVibe);
+      // Bots throw a reaction now and then, matching how they feel about the song.
+      for (const r of botReactions(bot.id === listen.authorId ? 5 : rating)) {
+        setTimeout(() => stillPlaying() && room.react(bot.id, r), lead + rand(clipMs * 0.15, clipMs * 0.85));
+      }
       if (bot.id === listen.authorId) continue;
-      const delay = Math.max(0, listen.startsAt - Date.now()) + room.scaled(rand(2_000, 9_000));
       setTimeout(() => {
-        const now = room.currentListen();
-        if (!now || now.index !== listen.index || room.roundNumber === 0) return;
-        room.rate(bot.id, listen.index, botRating(onVibe));
-      }, delay);
+        if (stillPlaying()) room.rate(bot.id, listen.index, rating);
+      }, lead + room.scaled(rand(2_000, 9_000)));
     }
   }
 }

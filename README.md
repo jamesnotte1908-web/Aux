@@ -1,6 +1,6 @@
 # Aux Arena
 
-A free, no-login, mobile-first multiplayer party game. Players join a room with a 4-letter code, get a prompt, each pick a YouTube clip, rate everyone else's picks 1-5, and a winner is crowned.
+A free, no-login, mobile-first multiplayer party game. Players join a room with a 4-letter code, get a prompt, each pick a YouTube clip, rate everyone else's picks 1-5, and a winner is crowned. While a clip plays, anyone can throw live reactions (🔥 🕺 😍 😭 💀 🤢) that float up on everyone's screen, anonymously, so they never give away whose song it is.
 
 The product name lives in one constant: `APP_NAME` in `shared/src/constants.ts`.
 

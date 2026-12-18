@@ -14,6 +14,7 @@ import {
   joinSchema,
   kickSchema,
   rateSchema,
+  reactSchema,
   settingsUpdateSchema,
   submitSchema,
   syncSchema,
@@ -143,6 +144,7 @@ export function registerSockets(io: Server, manager: RoomManager, _opts: { devTo
     on('prompt:skip', null, ({ room, playerId }) => room.voteSkip(playerId));
     on('song:submit', submitSchema, ({ room, playerId }, p) => room.submit(playerId, p));
     on('rating:set', rateSchema, ({ room, playerId }, p) => room.rate(playerId, p.index, p.value));
+    on('reaction', reactSchema, ({ room, playerId }, p) => room.react(playerId, p.r));
     on('player:kick', kickSchema, ({ room, playerId }, p) => room.voteKick(playerId, p.targetId));
     on('game:playAgain', null, ({ room, playerId }) => room.playAgain(playerId));
     on('room:leave', null, ({ room, playerId }) => {

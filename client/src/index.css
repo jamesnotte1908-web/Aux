@@ -144,3 +144,21 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Live reactions drifting up the screen. */
+@keyframes reaction-float {
+  0% { transform: translate(-50%, 0) scale(0.3); opacity: 0; }
+  12% { transform: translate(-50%, -6vh) scale(1.15); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), -58vh) scale(0.9); opacity: 0; }
+}
+.reaction-float {
+  animation-name: reaction-float;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.36, 1);
+  animation-fill-mode: both;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  will-change: transform, opacity;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-float { animation-duration: 900ms !important; }
+}

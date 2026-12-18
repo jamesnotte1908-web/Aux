@@ -37,3 +37,4 @@ export const submitSchema = z.object({
 export const rateSchema = z.object({ index: z.number().int().min(0).max(100), value: z.number().int().min(1).max(5) });
 export const kickSchema = z.object({ targetId: z.string().min(1).max(64) });
 export const syncSchema = z.object({ clientTime: z.number().finite() });
+export const reactSchema = z.object({ r: z.number().int().min(0).max(31) });

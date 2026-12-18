@@ -46,3 +46,9 @@ export const DURATIONS = {
 /** Room code alphabet without ambiguous characters (no I, L, O, 0, 1). */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 export const ROOM_CODE_LENGTH = 4;
+
+/** Live reactions players can throw while a clip plays (sent by index). */
+export const REACTIONS = ['🔥', '🕺', '😍', '😭', '💀', '🤢'] as const;
+/** At most this many reactions per player per window. */
+export const REACTION_BURST = 8;
+export const REACTION_WINDOW_MS = 3_000;

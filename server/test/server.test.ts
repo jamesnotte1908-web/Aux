@@ -396,6 +396,31 @@ describe('fixes from the full review', () => {
     expect(room.players.has('c')).toBe(false);
   });
 
+  it('reactions only flow during a clip, anonymously, and spam is capped', () => {
+    vi.useFakeTimers();
+    const got: Array<[string, number]> = [];
+    const room = new Room('REAC', { id: 'h', name: 'Host' }, { ...DEFAULT_SETTINGS, rounds: 3 }, {
+      timeScale: 1,
+      devTools: false,
+      onChange: () => {},
+      onReaction: (_room, from, r) => got.push([from, r]),
+    });
+    rooms.push(room);
+    for (const id of ['a', 'b']) room.join(id, id.toUpperCase());
+    room.react('a', 0);
+    expect(got).toHaveLength(0); // lobby: ignored
+    room.start('h');
+    vi.advanceTimersByTime(15_000);
+    for (const id of ['h', 'a', 'b']) room.submit(id, song);
+    expect(room.phase).toBe('listen');
+    expect(room.react('a', 99)).toBeTruthy();
+    for (let i = 0; i < 20; i++) room.react('a', 1);
+    expect(got.length).toBe(8);
+    vi.advanceTimersByTime(3_100);
+    room.react('a', 2);
+    expect(got.at(-1)).toEqual(['a', 2]);
+  });
+
   it('host controls move to a connected player when the host drops', () => {
     const room = room4();
     room.disconnect('h');

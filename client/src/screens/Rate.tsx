@@ -4,6 +4,7 @@ import { useBackdrop } from '../components/Backdrop';
 import { CountdownBar } from '../components/Countdown';
 import { IconPlay } from '../components/icons';
 import { RatingBar } from '../components/RatingBar';
+import { Reactions } from '../components/Reactions';
 import { YouTubeSlot } from '../components/YouTubePlayer';
 import { useRoom } from '../hooks/useRoom';
 import { useSyncedPlayback } from '../hooks/useSyncedPlayback';
@@ -91,6 +92,9 @@ export function Rate({ state }: { state: ClientState }) {
 
       {/* Votes coming in: one pip per listener, filled as they rate. */}
       <div className="flex flex-1 flex-col items-center justify-center gap-2.5 py-4" aria-live="off">
+        <div className="mb-3 w-full">
+          <Reactions resetKey={key} />
+        </div>
         <div className="flex flex-wrap justify-center gap-1.5" aria-hidden="true">
           {Array.from({ length: l.raterCount }, (_, i) => (
             <span

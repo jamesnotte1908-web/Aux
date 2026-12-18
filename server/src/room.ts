@@ -5,6 +5,9 @@ import {
   MAX_PLAYERS,
   MAX_PROMPT_SKIPS,
   MIN_PLAYERS,
+  REACTIONS,
+  REACTION_BURST,
+  REACTION_WINDOW_MS,
   SUBMISSION_TYPES,
   computeStandings,
   resolveRound,
@@ -69,6 +72,8 @@ export interface RoomDeps {
   onKick?: (room: Room, playerId: string) => void;
   /** Called after each phase transition; dev bots hook in here. */
   onPhase?: (room: Room) => void;
+  /** Called when a player throws a live reaction during a clip. */
+  onReaction?: (room: Room, fromId: string, reaction: number) => void;
 }
 
 export type Result = string | null; // error message or null on success
@@ -94,6 +99,7 @@ export class Room {
   private timer: NodeJS.Timeout | null = null;
   private earlyTimer: NodeJS.Timeout | null = null;
   private changeQueued = false;
+  private reactionLog = new Map<string, number[]>();
   private readonly rng: Rng;
   private readonly now: () => number;
 
@@ -323,6 +329,21 @@ export class Room {
     this.banned.add(targetId);
     this.deps.onKick?.(this, targetId);
     this.removePlayer(targetId);
+  }
+
+  /** Live reaction while a clip plays. Spam past the burst limit is dropped silently. */
+  react(playerId: string, reaction: number): Result {
+    if (this.phase !== 'listen') return null;
+    if (!Number.isInteger(reaction) || reaction < 0 || reaction >= REACTIONS.length) return 'Unknown reaction';
+    const p = this.players.get(playerId);
+    if (!p || p.status === 'left') return null;
+    const now = this.now();
+    const recent = (this.reactionLog.get(playerId) ?? []).filter((t) => now - t < REACTION_WINDOW_MS);
+    if (recent.length >= REACTION_BURST) return null;
+    recent.push(now);
+    this.reactionLog.set(playerId, recent);
+    this.deps.onReaction?.(this, playerId, reaction);
+    return null;
   }
 
   // ---------------------------------------------------------------- lobby
