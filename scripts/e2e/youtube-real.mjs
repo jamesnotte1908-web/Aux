@@ -29,10 +29,10 @@ await page.getByRole('button', { name: 'Create lobby' }).click();
 await page.waitForURL(/lobby/);
 await page.waitForFunction(() => !!window.__auxPlayer, null, { timeout: 30_000 });
 console.log('IFrame API loaded, player ready');
-await page.getByRole('button', { name: /Tap to enable sound/ }).click();
-await page.getByText('Sound is on').waitFor({ timeout: 15_000 });
-console.log('sound unlock completed; player:', JSON.stringify(await yt()));
+// No dedicated sound button: the first ordinary tap (here, Add a bot) unlocks audio.
 await page.getByRole('button', { name: 'Add a bot' }).click();
+await page.waitForFunction(() => window.__auxUnlocked === true, null, { timeout: 15_000 });
+console.log('sound unlocked by an ordinary tap; player:', JSON.stringify(await yt()));
 await page.getByRole('button', { name: 'Add a bot' }).click();
 await page.getByRole('button', { name: 'Start game' }).click();
 

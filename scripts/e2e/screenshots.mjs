@@ -69,8 +69,6 @@ async function main() {
   await page.waitForURL(/\/lobby\/[A-Z]{4}$/);
   const code = page.url().split('/').pop();
   console.log('  room', code);
-  await page.getByRole('button', { name: /Tap to enable sound/ }).click();
-  await page.getByText('Sound is on').waitFor();
   for (let i = 0; i < 4; i++) {
     await page.getByRole('button', { name: 'Add a bot' }).click();
     await page.waitForTimeout(150);

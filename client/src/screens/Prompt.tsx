@@ -5,7 +5,6 @@ import { VIBE_COLORS, vibeGradient } from '../lib/vibes';
 import { Countdown } from '../components/Countdown';
 import { IconSkip } from '../components/icons';
 import { Avatar } from '../components/Avatar';
-import { SoundUnlock } from './Lobby';
 import { useRoom } from '../hooks/useRoom';
 import { cx } from '../lib/format';
 
@@ -45,7 +44,6 @@ export function Prompt({ state }: { state: ClientState }) {
         )}
       </div>
       <div className="flex flex-col gap-3 pb-2">
-        <SoundUnlock compact />
         <button
           type="button"
           onClick={() => void send('prompt:skip')}

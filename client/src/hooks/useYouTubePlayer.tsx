@@ -198,6 +198,26 @@ export function YouTubeProvider({ children }: { children: ReactNode }) {
     }, 4000);
   }, []);
 
+  useEffect(() => {
+    if (DEBUG_HOOK) (window as unknown as { __auxUnlocked?: boolean }).__auxUnlocked = unlocked;
+  }, [unlocked]);
+
+  // Browsers only allow sound after a tap on the page. Instead of asking for a dedicated tap,
+  // use the first ordinary one (Join, Create lobby, a name field...) while the player is idle.
+  useEffect(() => {
+    if (unlocked) return;
+    const onGesture = () => {
+      if (!ready || unlockingRef.current) return;
+      if (slotRef.current?.isConnected) return; // player is on screen (e.g. clip preview): don't hijack it
+      unlock();
+    };
+    const events = ['pointerup', 'touchend', 'click', 'keydown'] as const;
+    for (const ev of events) document.addEventListener(ev, onGesture, { capture: true, passive: true });
+    return () => {
+      for (const ev of events) document.removeEventListener(ev, onGesture, { capture: true });
+    };
+  }, [ready, unlocked, unlock]);
+
   const load = useCallback((o: LoadOptions) => {
     const player = p();
     if (!player) return;

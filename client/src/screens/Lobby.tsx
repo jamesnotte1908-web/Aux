@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import type { ClientState, Settings } from '@shared/types';
 import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
-import { IconCheck, IconCopy, IconShare, IconSound } from '../components/icons';
+import { IconCheck, IconCopy, IconShare } from '../components/icons';
 import { Card, Pill, Screen } from '../components/Layout';
 import { Equalizer, Logo } from '../components/Logo';
 import { ArtWall } from '../components/ArtWall';
@@ -14,40 +14,7 @@ import { SectionTitle, SettingsForm, settingsSummary } from '../components/Setti
 import { Sheet } from '../components/Sheet';
 import { useBackdrop } from '../components/Backdrop';
 import { useRoom } from '../hooks/useRoom';
-import { useYouTubePlayer } from '../hooks/useYouTubePlayer';
 import { cx } from '../lib/format';
-
-export function SoundUnlock({ compact }: { compact?: boolean }) {
-  const player = useYouTubePlayer();
-  if (player.unlocked) {
-    return compact ? null : (
-      <Card className="flex items-center gap-3 px-4 py-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/15 text-accent">
-          <IconCheck width={18} height={18} />
-        </span>
-        <span className="text-sm font-semibold">Sound is on. You're ready.</span>
-      </Card>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={player.unlock}
-      disabled={!player.ready || player.unlocking}
-      className="flex w-full items-center gap-3 rounded-2xl border border-accent/50 bg-accent/[0.1] px-4 py-3.5 text-left transition-transform active:scale-[0.98] disabled:opacity-60"
-    >
-      <span className="flex h-11 w-11 shrink-0 animate-pulse-soft items-center justify-center rounded-full bg-accent text-black">
-        <IconSound />
-      </span>
-      <span>
-        <span className="block font-bold">{player.unlocking ? 'Enabling sound…' : 'Tap to enable sound'}</span>
-        <span className="block text-[13px] text-muted">
-          {player.apiFailed ? "YouTube player couldn't load" : player.ready ? 'Needed so songs can play on your phone' : 'Loading player…'}
-        </span>
-      </span>
-    </button>
-  );
-}
 
 export function Lobby({ state }: { state: ClientState }) {
   const { send, leave, toast } = useRoom();
@@ -138,8 +105,6 @@ export function Lobby({ state }: { state: ClientState }) {
           </div>
           </div>
         </Card>
-
-        <SoundUnlock />
 
         <section>
           <div className="mb-2 flex min-h-10 items-center justify-between">
