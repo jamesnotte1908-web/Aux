@@ -97,7 +97,7 @@ scripts/  simulate.ts (headless games), lint-prompts.ts, e2e/screenshots.mjs (Pl
 ## Known limitations
 
 - **Search quota**: `search.list` costs 100 units of the default 10,000/day quota, so about 100 uncached searches a day per key. When the quota runs out the server logs a warning and falls back to keyless search for an hour. The keyless fallback parses YouTube's results page; it is defensive (bad entries are skipped), but it can break if YouTube changes that page, and heavy use from one server IP can get throttled. Set `YOUTUBE_API_KEY` for anything beyond casual use.
-- **iOS audio**: iOS Safari only plays sound after a tap. The lobby has a "Tap to enable sound" step; if a clip still does not start within ~1.5s, the rate screen shows "Tap to play" and syncs to the right offset. On some iOS versions the tap has to land on the video itself; the overlay then says so and lets the tap through.
+- **iOS audio**: iOS Safari only plays sound after a tap. The first ordinary tap on the page (Join, Create lobby, a name field) quietly unlocks audio, so there is no separate sound button; if a clip still does not start within ~1.5s, the rate screen shows "Tap to play" and syncs to the right offset. On some iOS versions the tap has to land on the video itself; the overlay then says so and lets the tap through.
 - Clip sync across phones is typically within about a second; it depends on each phone's buffering.
 - Some videos (mostly label music videos) block embedding; the clip picker detects this and asks for another pick.
 - No persistence: a server restart ends all games.
