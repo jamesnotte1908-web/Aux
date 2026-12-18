@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ClientState, Settings } from '@shared/types';
 import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
 import { IconCheck, IconCopy, IconShare, IconSound } from '../components/icons';
 import { Card, Pill, Screen } from '../components/Layout';
-import { Logo } from '../components/Logo';
+import { Equalizer, Logo } from '../components/Logo';
+import { ArtWall } from '../components/ArtWall';
+import { artForVibe, vibeGradient } from '../lib/vibes';
+import { VIBES, VIBE_LABELS } from '@shared/constants';
 import { PlayerList } from '../components/PlayerList';
 import { SectionTitle, SettingsForm, settingsSummary } from '../components/SettingsForm';
 import { Sheet } from '../components/Sheet';
@@ -56,6 +59,10 @@ export function Lobby({ state }: { state: ClientState }) {
   useBackdrop(null);
 
   const isHost = state.you === state.hostId;
+  const lobbyArt = useMemo(() => {
+    const v = state.settings.vibeMode === 'custom' && state.settings.vibes.length ? state.settings.vibes : null;
+    return v ? [...new Set(v.flatMap((x) => artForVibe(x)))] : artForVibe(null);
+  }, [state.settings.vibeMode, state.settings.vibes]);
   const present = state.players.filter((p) => p.status !== 'left');
   const missing = Math.max(0, state.minPlayers - present.length);
   const botCount = present.filter((p) => p.isBot).length;
@@ -106,9 +113,17 @@ export function Lobby({ state }: { state: ClientState }) {
       </header>
 
       <div className="flex animate-fade-up flex-col gap-5 pb-36 pt-2">
-        <Card className="px-5 py-5 text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-muted">Room code</p>
-          <p className="tabular mt-1 text-[56px] font-black leading-none tracking-[0.18em]" aria-label={`Room code ${state.code.split('').join(' ')}`}>
+        <Card className="relative overflow-hidden px-5 py-5 text-center">
+          <ArtWall ids={lobbyArt} columns={5} speed={80} className="opacity-25" />
+          <div className="absolute inset-0 bg-gradient-to-b from-surface/40 via-surface/70 to-surface/95" aria-hidden="true" />
+          <div
+            className="absolute inset-0"
+            aria-hidden="true"
+            style={{ background: 'radial-gradient(70% 60% at 50% 0%, rgba(30,215,96,0.25), transparent 70%)' }}
+          />
+          <div className="relative">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-white/70">Room code</p>
+          <p className="tabular mt-1 text-[60px] font-black leading-none tracking-[0.18em] drop-shadow-[0_4px_30px_rgba(30,215,96,0.45)]" aria-label={`Room code ${state.code.split('').join(' ')}`}>
             {state.code}
           </p>
           <div className="mt-4 flex gap-2">
@@ -119,6 +134,7 @@ export function Lobby({ state }: { state: ClientState }) {
             <Button variant="ghost" size="md" onClick={share}>
               <IconShare width={18} height={18} /> Share
             </Button>
+          </div>
           </div>
         </Card>
 
@@ -141,9 +157,16 @@ export function Lobby({ state }: { state: ClientState }) {
             )}
           </div>
           <div className="flex flex-wrap gap-2">
-            {settingsSummary(state.settings).map((s) => (
-              <Pill key={s}>{s}</Pill>
-            ))}
+            {settingsSummary(state.settings).map((s) => {
+              const vibe = VIBES.find((v) => VIBE_LABELS[v].label === s);
+              return vibe ? (
+                <span key={s} className="rounded-full px-3 py-1.5 text-[13px] font-extrabold text-black" style={{ background: vibeGradient(vibe) }}>
+                  {s}
+                </span>
+              ) : (
+                <Pill key={s}>{s}</Pill>
+              );
+            })}
           </div>
         </section>
 
@@ -196,7 +219,7 @@ export function Lobby({ state }: { state: ClientState }) {
             </>
           ) : (
             <div className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-white/[0.06] font-semibold text-muted">
-              <span className="h-2 w-2 animate-pulse-soft rounded-full bg-accent" />
+              <Equalizer height={16} barWidth={3} gap={2} />
               Waiting for the host to start…
             </div>
           )}

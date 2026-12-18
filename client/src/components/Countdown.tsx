@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { serverNow } from '../hooks/useServerClock';
 import { cx } from '../lib/format';
 
@@ -35,12 +35,15 @@ export function Countdown({
   totalMs,
   size = 112,
   label,
+  colors = { from: '#5dffa0', to: '#1ed760' },
 }: {
   endsAt: number | null;
   totalMs: number;
   size?: number;
   label?: string;
+  colors?: { from: string; to: string };
 }) {
+  const gid = useId();
   const remaining = useRemaining(endsAt);
   const seconds = Math.ceil(remaining / 1000);
   const frac = totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
@@ -50,14 +53,23 @@ export function Countdown({
   const urgent = seconds <= 5 && remaining > 0;
   const announcement = useAnnouncement(seconds);
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
+    <div
+      className="relative shrink-0 rounded-full"
+      style={{ width: size, height: size, boxShadow: urgent ? '0 0 40px -6px #ff4d4d' : `0 0 44px -10px ${colors.from}` }}
+    >
       <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} fill="none" />
+        <defs>
+          <linearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={colors.from} />
+            <stop offset="1" stopColor={colors.to} />
+          </linearGradient>
+        </defs>
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.1)" strokeWidth={stroke} fill="rgba(0,0,0,0.25)" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke={urgent ? '#ff4d4d' : '#1ed760'}
+          stroke={urgent ? '#ff4d4d' : `url(#${gid})`}
           strokeWidth={stroke}
           fill="none"
           strokeLinecap="round"
@@ -82,12 +94,23 @@ export function Countdown({
   );
 }
 
-export function CountdownBar({ endsAt, totalMs, className }: { endsAt: number | null; totalMs: number; className?: string }) {
+export function CountdownBar({
+  endsAt,
+  totalMs,
+  className,
+  color,
+}: {
+  endsAt: number | null;
+  totalMs: number;
+  className?: string;
+  /** Any CSS background, e.g. a vibe gradient. */
+  color?: string;
+}) {
   const remaining = useRemaining(endsAt);
   const frac = totalMs > 0 ? Math.min(1, remaining / totalMs) : 0;
   return (
     <div className={cx('h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]', className)} aria-hidden="true">
-      <div className="h-full rounded-full bg-accent" style={{ width: `${frac * 100}%` }} />
+      <div className="h-full rounded-full bg-accent" style={{ width: `${frac * 100}%`, background: color }} />
     </div>
   );
 }

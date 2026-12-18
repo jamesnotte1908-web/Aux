@@ -4,9 +4,9 @@ import { cx } from '../lib/format';
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
 
 const styles: Record<Variant, string> = {
-  primary: 'bg-accent text-black hover:bg-accent-strong',
+  primary: 'bg-accent text-black hover:bg-accent-strong glow-accent disabled:shadow-none',
   secondary: 'bg-white text-black hover:bg-white/90',
-  ghost: 'bg-white/[0.06] text-white hover:bg-white/10',
+  ghost: 'bg-white/[0.07] text-white backdrop-blur-md hover:bg-white/[0.12]',
   outline: 'border border-line-strong text-white hover:bg-white/[0.06]',
   danger: 'bg-danger/15 text-danger hover:bg-danger/25',
 };

@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import type { ClientState } from '@shared/types';
 import { GameHeader } from '../components/GameHeader';
 import { Screen } from '../components/Layout';
@@ -9,8 +10,12 @@ import { Rate } from './Rate';
 import { Results } from './Results';
 
 export function Game({ state }: { state: ClientState }) {
-  if (state.phase === 'lobby') return <Lobby state={state} />;
   const key = `${state.phase}-${state.round?.number ?? 0}`;
+  // Every new phase starts at the top of the page.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [key]);
+  if (state.phase === 'lobby') return <Lobby state={state} />;
   return (
     <Screen>
       <GameHeader state={state} />

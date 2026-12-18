@@ -8,6 +8,8 @@ import { YouTubeSlot } from '../components/YouTubePlayer';
 import { useRoom } from '../hooks/useRoom';
 import { useSyncedPlayback } from '../hooks/useSyncedPlayback';
 import { cx } from '../lib/format';
+import { Equalizer } from '../components/Logo';
+import { vibeGradient } from '../lib/vibes';
 
 export function Rate({ state }: { state: ClientState }) {
   const r = state.round!;
@@ -39,8 +41,9 @@ export function Rate({ state }: { state: ClientState }) {
               key={i}
               className={cx(
                 'h-2 rounded-full transition-all duration-200',
-                i === l.index ? 'w-6 bg-accent' : i < l.index ? 'w-2 bg-white/60' : 'w-2 bg-white/15',
+                i === l.index ? 'w-6' : i < l.index ? 'w-2 bg-white/60' : 'w-2 bg-white/15',
               )}
+              style={i === l.index ? { background: vibeGradient(r.prompt.vibe, 90) } : undefined}
             />
           ))}
         </div>
@@ -72,7 +75,7 @@ export function Rate({ state }: { state: ClientState }) {
         />
       </div>
       <div>
-        <CountdownBar endsAt={l.endsAt} totalMs={windowMs} />
+        <CountdownBar endsAt={l.endsAt} totalMs={windowMs} color={vibeGradient(r.prompt.vibe, 90)} />
         <div className="tabular mt-2 flex justify-between text-xs font-medium text-muted">
           <span>{l.isYours ? 'Your pick is playing' : l.canRate ? 'Rate before the clip ends' : 'Listening'}</span>
           <span aria-live="off">
@@ -81,16 +84,22 @@ export function Rate({ state }: { state: ClientState }) {
         </div>
       </div>
 
-      <div className="min-w-0">
-        <h2 className="line-clamp-2 text-xl font-extrabold leading-tight tracking-tight">{l.song.title}</h2>
-        <p className="mt-0.5 truncate text-muted">{l.song.channel}</p>
+      <div className="flex min-w-0 items-start gap-3">
+        <Equalizer height={22} barWidth={4} gap={3} playing={!needsTap} color={vibeGradient(r.prompt.vibe, 180)} className="mt-1 shrink-0" />
+        <div className="min-w-0">
+          <h2 className="line-clamp-2 text-[22px] font-black leading-tight tracking-tight">{l.song.title}</h2>
+          <p className="mt-0.5 truncate text-muted">{l.song.channel}</p>
+        </div>
       </div>
 
       <div className="mt-auto">
         {l.isYours ? (
-          <div className="flex min-h-[88px] flex-col items-center justify-center rounded-2xl border border-accent/40 bg-accent/[0.08] text-center">
-            <span className="text-lg font-extrabold text-accent">Your song</span>
-            <span className="text-sm text-muted">Keep a straight face. Nobody knows it's yours.</span>
+          <div className="relative flex min-h-[88px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-surface/75 text-center backdrop-blur-xl">
+            <span className="absolute inset-0 opacity-20" style={{ background: vibeGradient(r.prompt.vibe) }} aria-hidden="true" />
+            <span className="text-gradient relative text-lg font-black" style={{ backgroundImage: vibeGradient(r.prompt.vibe, 90) }}>
+              Your song
+            </span>
+            <span className="relative text-sm text-white/70">Keep a straight face. Nobody knows it's yours.</span>
           </div>
         ) : l.canRate ? (
           <RatingBar value={local} onRate={rate} />

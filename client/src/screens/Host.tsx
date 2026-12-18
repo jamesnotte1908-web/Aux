@@ -5,6 +5,7 @@ import { randomName } from '@shared/engine/names';
 import { DEFAULT_SETTINGS, type Settings } from '@shared/types';
 import { BotStepper } from '../components/BotStepper';
 import { Button } from '../components/Button';
+import { useBackdrop } from '../components/Backdrop';
 import { IconBack, IconDice } from '../components/icons';
 import { Screen } from '../components/Layout';
 import { SectionTitle, SettingsForm } from '../components/SettingsForm';
@@ -45,6 +46,7 @@ export function Host() {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [name, setName] = useState(() => storedName.get() || randomName());
   const [bots, setBots] = useState(0);
+  useBackdrop(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {

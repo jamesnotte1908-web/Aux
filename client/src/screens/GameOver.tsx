@@ -21,13 +21,31 @@ export function GameOver({ state }: { state: ClientState }) {
     <div className="flex flex-1 flex-col gap-6 pb-6">
       <Confetti />
       <div className="flex flex-col items-center pt-6 text-center">
-        <div className="flex h-20 w-20 animate-pop items-center justify-center rounded-full bg-accent/15 text-accent shadow-[0_0_80px_-10px_rgba(30,215,96,0.7)]">
-          <IconCrown width={40} height={40} />
+        <div className="relative flex items-center justify-center pt-4">
+          {winners.slice(0, 3).map((w, i) => (
+            <div key={w.id} className={cx('relative animate-pop-in', i > 0 && '-ml-5')} style={{ animationDelay: `${i * 120}ms` }}>
+              <div className="absolute -inset-2 animate-spin-slow rounded-full opacity-90 blur-md" style={{ background: 'conic-gradient(#1ed760, #ffb800, #ff2e88, #8a5cff, #1ed760)' }} />
+              <div className="relative rounded-full p-1" style={{ background: 'conic-gradient(#1ed760, #ffb800, #ff2e88, #8a5cff, #1ed760)' }}>
+                <div className="rounded-full bg-bg p-1">
+                  <Avatar id={w.id} name={w.name} size={winners.length > 1 ? 72 : 96} />
+                </div>
+              </div>
+              <IconCrown
+                width={34}
+                height={34}
+                className="absolute -top-6 left-1/2 -translate-x-1/2 -rotate-12 fill-amber-300/90 text-amber-200 drop-shadow-[0_4px_14px_rgba(255,184,0,0.7)]"
+              />
+            </div>
+          ))}
+          {winners.length === 0 && <IconCrown width={56} height={56} className="text-accent" />}
         </div>
-        <p className="mt-5 text-xs font-bold uppercase tracking-[0.14em] text-muted">
+        <p className="mt-6 text-xs font-bold uppercase tracking-[0.14em] text-muted">
           {winners.length > 1 ? 'Co-winners' : 'Winner'}
         </p>
-        <h1 className="mt-1 animate-fade-up text-balance text-[38px] font-black leading-[1.05] tracking-tight">
+        <h1
+          className="text-gradient mt-1 text-balance bg-[length:200%_100%] text-[40px] font-black leading-[1.05] tracking-tight animate-hue"
+          style={{ backgroundImage: 'linear-gradient(90deg, #ffffff, #5dffa0, #ffb800, #ff7ab8, #ffffff)' }}
+        >
           {winners.length ? winners.map((w) => w.name).join(' & ') : 'No winner'}
         </h1>
         <p className="mt-2 text-muted">{youWon ? 'Your taste is undefeated. Take a bow.' : 'Best taste in the room, officially.'}</p>
@@ -41,7 +59,7 @@ export function GameOver({ state }: { state: ClientState }) {
               key={s.playerId}
               className={cx(
                 'flex animate-fade-up items-center gap-3 rounded-2xl border px-3 py-2.5',
-                s.place === 1 ? 'border-accent/60 bg-accent/[0.1]' : 'border-line bg-surface/90',
+                s.place === 1 ? 'border-accent/60 bg-accent/[0.12] backdrop-blur-xl' : 'border-white/[0.07] bg-surface/75 backdrop-blur-xl',
               )}
               style={{ animationDelay: `${300 + i * 60}ms` }}
             >

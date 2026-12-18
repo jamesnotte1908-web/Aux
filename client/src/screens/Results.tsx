@@ -1,26 +1,16 @@
-import type { ClientState, ResultEntry } from '@shared/types';
+import type { ClientState } from '@shared/types';
 import { Avatar } from '../components/Avatar';
 import { useBackdrop } from '../components/Backdrop';
 import { CountdownText } from '../components/Countdown';
 import { IconCrown } from '../components/icons';
 import { cx, oneDecimal } from '../lib/format';
-
-function Histogram({ h }: { h: ResultEntry['histogram'] }) {
-  const max = Math.max(1, ...h);
-  return (
-    <div className="flex h-6 items-end gap-[3px]" aria-hidden="true">
-      {h.map((count, i) => (
-        <span key={i} className="w-1.5 rounded-sm bg-white/25" style={{ height: `${Math.max(8, (count / max) * 100)}%`, opacity: count ? 1 : 0.35 }} />
-      ))}
-    </div>
-  );
-}
+import { VIBE_COLORS, artUrl, vibeGradient } from '../lib/vibes';
 
 export function Results({ state }: { state: ClientState }) {
   const r = state.round!;
   const o = r.outcome!;
   const winnerEntry = o.entries.find((e) => o.roundWinners.includes(e.playerId) && e.song);
-  useBackdrop(winnerEntry?.song?.videoId ?? null);
+  useBackdrop(winnerEntry?.song?.videoId ?? null, r.prompt.vibe);
   const byId = new Map(state.players.map((p) => [p.id, p]));
   const remaining = state.players.filter((p) => p.status === 'active');
   const knockout = state.settings.mode === 'knockout';
@@ -46,6 +36,33 @@ export function Results({ state }: { state: ClientState }) {
       </div>
       <p className="-mt-2 text-sm text-muted">“{r.prompt.text}”</p>
 
+      {winnerEntry?.song && o.roundWinners.length === 1 && (
+        <div
+          className="relative animate-pop overflow-hidden rounded-3xl p-[2px]"
+          style={{ background: vibeGradient(r.prompt.vibe), boxShadow: `0 18px 50px -18px ${VIBE_COLORS[r.prompt.vibe].from}` }}
+        >
+          <div className="relative overflow-hidden rounded-[22px] bg-bg">
+            <img src={artUrl(winnerEntry.song.videoId)} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-md" />
+            <div className="absolute inset-0 bg-gradient-to-r from-bg/90 via-bg/60 to-bg/30" />
+            <div className="relative flex items-center gap-4 p-3.5">
+              <div className="relative h-[84px] w-[84px] shrink-0 overflow-hidden rounded-2xl shadow-xl shadow-black/50">
+                <img src={artUrl(winnerEntry.song.videoId)} alt="" className="h-full w-full scale-[1.35] object-cover" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-black uppercase tracking-[0.12em] text-white/70">Winning pick</p>
+                <p className="mt-0.5 line-clamp-2 text-[17px] font-extrabold leading-tight">{winnerEntry.song.title}</p>
+                <p className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-white/70">
+                  <Avatar id={winnerEntry.playerId} name={winnerEntry.name} size={18} /> {winnerEntry.name}
+                </p>
+              </div>
+              <div className="text-gradient tabular text-[34px] font-black leading-none" style={{ backgroundImage: vibeGradient(r.prompt.vibe, 180) }}>
+                {oneDecimal(winnerEntry.score)}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {o.note && (
         <div className="rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-2.5 text-sm font-semibold text-amber-200">{o.note}</div>
       )}
@@ -59,13 +76,24 @@ export function Results({ state }: { state: ClientState }) {
               key={e.playerId}
               className={cx(
                 'animate-fade-up rounded-2xl border px-3 py-3',
-                won ? 'border-accent/70 bg-accent/[0.1]' : out ? 'border-danger/40 bg-danger/[0.07]' : 'border-line bg-surface/90',
+                won ? 'border-accent/70 bg-accent/[0.12] backdrop-blur-xl' : out ? 'border-danger/40 bg-danger/[0.1] backdrop-blur-xl' : 'border-white/[0.07] bg-surface/75 backdrop-blur-xl',
               )}
               style={{ animationDelay: `${(o.entries.length - 1 - i) * 220}ms` }}
             >
               <div className="flex items-center gap-3">
                 <span className={cx('tabular w-5 text-center text-sm font-extrabold', won ? 'text-accent' : 'text-muted')}>{i + 1}</span>
-                <Avatar id={e.playerId} name={e.name} size={36} dim={out} />
+                <div className={cx('relative shrink-0', out && 'opacity-50 grayscale')}>
+                  {e.song ? (
+                    <span className="block h-11 w-11 overflow-hidden rounded-xl">
+                      <img src={artUrl(e.song.videoId)} alt="" loading="lazy" className="h-full w-full scale-[1.35] object-cover" />
+                    </span>
+                  ) : (
+                    <span className="block h-11 w-11 rounded-xl bg-white/[0.06]" />
+                  )}
+                  <span className="absolute -bottom-1.5 -right-1.5 rounded-full ring-2 ring-bg">
+                    <Avatar id={e.playerId} name={e.name} size={20} />
+                  </span>
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <span className={cx('truncate font-bold', out && 'line-through decoration-danger/70')}>{e.name}</span>
@@ -76,7 +104,6 @@ export function Results({ state }: { state: ClientState }) {
                     {e.song ? e.song.title : 'No song submitted'}
                   </div>
                 </div>
-                {e.song && <Histogram h={e.histogram} />}
                 <div className="w-14 text-right">
                   <div className={cx('tabular text-[26px] font-black leading-none', won && 'text-accent', out && 'text-danger')}>
                     {e.submitted ? oneDecimal(e.score) : '0.0'}
@@ -113,7 +140,7 @@ export function Results({ state }: { state: ClientState }) {
       ) : (
         <section className="mt-2">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-muted">Leaderboard</p>
-          <ol className="overflow-hidden rounded-2xl border border-line bg-surface/90">
+          <ol className="overflow-hidden rounded-2xl border border-white/[0.07] bg-surface/75 backdrop-blur-xl">
             {leaderboard.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
                 <span className="tabular w-4 text-sm font-bold text-muted">{i + 1}</span>

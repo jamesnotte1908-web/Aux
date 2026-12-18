@@ -1,9 +1,9 @@
 import { VIBE_LABELS } from '@shared/constants';
 import type { ClientState } from '@shared/types';
-import { useBackdrop } from '../components/Backdrop';
+import { useVibeBackdrop } from '../components/Backdrop';
+import { VIBE_COLORS, vibeGradient } from '../lib/vibes';
 import { Countdown } from '../components/Countdown';
 import { IconSkip } from '../components/icons';
-import { Pill } from '../components/Layout';
 import { Avatar } from '../components/Avatar';
 import { SoundUnlock } from './Lobby';
 import { useRoom } from '../hooks/useRoom';
@@ -12,17 +12,22 @@ import { cx } from '../lib/format';
 export function Prompt({ state }: { state: ClientState }) {
   const r = state.round!;
   const { send } = useRoom();
-  useBackdrop(null);
+  useVibeBackdrop(r.prompt.vibe);
   const more = Math.max(0, r.skipNeeded - r.skipVotes);
   const participants = state.players.filter((p) => r.participants.includes(p.id));
 
   return (
     <div className="flex flex-1 flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-7 py-6 text-center">
-        <Countdown endsAt={state.phaseEndsAt} totalMs={state.timing.prompt} label="sec" />
-        <div className="flex flex-col items-center gap-4">
-          <Pill tone="accent">{VIBE_LABELS[r.prompt.vibe].label}</Pill>
-          <h1 className="text-balance text-[30px] font-extrabold leading-[1.15] tracking-tight" aria-live="polite">
+        <Countdown endsAt={state.phaseEndsAt} totalMs={state.timing.prompt} label="sec" colors={VIBE_COLORS[r.prompt.vibe]} />
+        <div key={r.prompt.text} className="flex animate-pop flex-col items-center gap-4">
+          <span
+            className="rounded-full px-4 py-1.5 text-[13px] font-black uppercase tracking-[0.08em] text-black shadow-lg"
+            style={{ background: vibeGradient(r.prompt.vibe), boxShadow: `0 8px 28px -8px ${VIBE_COLORS[r.prompt.vibe].from}` }}
+          >
+            {VIBE_LABELS[r.prompt.vibe].label}
+          </span>
+          <h1 className="text-balance text-[32px] font-black leading-[1.12] tracking-[-0.02em] drop-shadow-[0_2px_24px_rgba(0,0,0,0.6)]" aria-live="polite">
             {r.prompt.text}
           </h1>
           <p className="text-sm text-muted">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ClientState, SearchResult, Song } from '@shared/types';
 import { useBackdrop } from '../components/Backdrop';
 import { Button } from '../components/Button';
@@ -8,6 +8,9 @@ import { IconCheck, IconSearch, IconX } from '../components/icons';
 import { SongCard, SongCardSkeleton } from '../components/SongCard';
 import { useRoom } from '../hooks/useRoom';
 import { apiUrl } from '../lib/config';
+import { VIBE_LABELS } from '@shared/constants';
+import { SONGS } from '@shared/songs';
+import { VIBE_COLORS, artUrl, vibeGradient } from '../lib/vibes';
 
 type SearchState =
   | { kind: 'idle' }
@@ -52,7 +55,11 @@ export function Pick({ state }: { state: ClientState }) {
   const search = useSearch(query);
   const inputRef = useRef<HTMLInputElement>(null);
   const mine = r.yourSubmission;
-  useBackdrop(selected?.videoId ?? mine?.videoId ?? null);
+  useBackdrop(selected?.videoId ?? mine?.videoId ?? null, r.prompt.vibe);
+  const ideas = useMemo(
+    () => SONGS.filter((x) => x.vibes.includes(r.prompt.vibe)).sort(() => Math.random() - 0.5).slice(0, 8),
+    [r.prompt.vibe, r.number],
+  );
 
   const participantsCount = r.participants.length;
   const showSearch = r.youAreParticipant && (!mine || changing);
@@ -68,12 +75,18 @@ export function Pick({ state }: { state: ClientState }) {
 
   return (
     <div className="flex flex-1 flex-col gap-4 pb-4">
-      <div className="rounded-2xl border border-line bg-surface/80 px-4 py-3.5 backdrop-blur-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-surface/75 px-4 py-3.5 backdrop-blur-xl">
+        <span className="absolute inset-y-0 left-0 w-1" style={{ background: vibeGradient(r.prompt.vibe, 180) }} aria-hidden="true" />
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[17px] font-bold leading-snug">{r.prompt.text}</p>
+          <div>
+            <span className="text-[11px] font-black uppercase tracking-[0.1em]" style={{ color: VIBE_COLORS[r.prompt.vibe].from }}>
+              {VIBE_LABELS[r.prompt.vibe].label}
+            </span>
+            <p className="mt-0.5 text-[17px] font-bold leading-snug">{r.prompt.text}</p>
+          </div>
           <CountdownText endsAt={state.phaseEndsAt} className="shrink-0 text-2xl font-extrabold" />
         </div>
-        <CountdownBar endsAt={state.phaseEndsAt} totalMs={state.timing.pick} className="mt-3" />
+        <CountdownBar endsAt={state.phaseEndsAt} totalMs={state.timing.pick} className="mt-3" color={vibeGradient(r.prompt.vibe, 90)} />
         <p className="mt-2 text-xs font-medium text-muted" aria-live="polite">
           {r.submittedCount} of {participantsCount} players have submitted
         </p>
@@ -141,10 +154,25 @@ export function Pick({ state }: { state: ClientState }) {
 
           <div className="flex flex-col gap-2" aria-live="polite" aria-busy={search.kind === 'loading'}>
             {search.kind === 'idle' && (
-              <div className="py-10 text-center text-sm text-muted">
-                Type at least 2 letters to search YouTube.
-                <br />
-                Links from youtube.com and youtu.be work too.
+              <div className="animate-fade-up pt-2">
+                <p className="mb-2.5 text-[13px] font-bold uppercase tracking-[0.08em] text-white/60">Need ideas?</p>
+                <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 pb-1">
+                  {ideas.map((song) => (
+                    <button
+                      key={song.videoId}
+                      type="button"
+                      onClick={() => setQuery(`${song.channel.replace(/ Official$/, '')} ${song.title}`)}
+                      className="w-[118px] shrink-0 text-left transition-transform active:scale-95"
+                    >
+                      <span className="block aspect-square overflow-hidden rounded-2xl shadow-lg shadow-black/40">
+                        <img src={artUrl(song.videoId)} alt="" loading="lazy" className="h-full w-full scale-[1.35] object-cover" />
+                      </span>
+                      <span className="mt-1.5 block truncate text-sm font-bold">{song.title}</span>
+                      <span className="block truncate text-xs text-muted">{song.channel}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-5 text-center text-sm text-muted">Or search anything on YouTube. Links work too.</p>
               </div>
             )}
             {search.kind === 'loading' && Array.from({ length: 5 }, (_, i) => <SongCardSkeleton key={i} />)}

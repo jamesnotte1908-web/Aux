@@ -2,6 +2,10 @@ import { CLIP_OPTIONS, ROUND_OPTIONS, VIBES, VIBE_LABELS, type Vibe } from '@sha
 import type { Settings } from '@shared/types';
 import { Segmented } from './Segmented';
 import { VibeTile } from './VibeTile';
+import { VIBE_COVER } from '../lib/vibes';
+
+const ALL_COVERS = Object.values(VIBE_COVER);
+const MIXED_COVERS = ['y6120QOlsfU', 'k85mRPqvMbE', 'L_jWHffIx5E', 'FTQbiNvZqaY', 'DyDfgMOUjCI', 'q0hyYWKXF0Q'];
 
 export function SettingsForm({ value, onChange }: { value: Settings; onChange: (s: Settings) => void }) {
   const toggleVibe = (v: Vibe) => {
@@ -16,14 +20,14 @@ export function SettingsForm({ value, onChange }: { value: Settings; onChange: (
         <SectionTitle title="Pick the vibes" hint="Prompts are drawn from these" />
         <div className="grid grid-cols-2 gap-2.5">
           <VibeTile
-            special
+            collage={ALL_COVERS}
             label="Everything"
             subtitle="Every vibe in the mix"
             selected={value.vibeMode === 'everything'}
             onToggle={() => onChange({ ...value, vibeMode: 'everything', vibes: [] })}
           />
           <VibeTile
-            special
+            collage={MIXED_COVERS}
             label="Random"
             subtitle="A surprise vibe each round"
             selected={value.vibeMode === 'random'}
@@ -32,6 +36,7 @@ export function SettingsForm({ value, onChange }: { value: Settings; onChange: (
           {VIBES.map((v) => (
             <VibeTile
               key={v}
+              vibe={v}
               label={VIBE_LABELS[v].label}
               subtitle={VIBE_LABELS[v].subtitle}
               selected={value.vibeMode === 'custom' && value.vibes.includes(v)}

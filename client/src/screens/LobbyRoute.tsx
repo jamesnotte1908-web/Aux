@@ -5,6 +5,12 @@ import { randomName } from '@shared/engine/names';
 import { Button } from '../components/Button';
 import { Screen } from '../components/Layout';
 import { Logo } from '../components/Logo';
+import { useBackdrop } from '../components/Backdrop';
+
+function WallBackdrop() {
+  useBackdrop(null);
+  return null;
+}
 import { useRoom } from '../hooks/useRoom';
 import { useSocket } from '../hooks/useSocket';
 import { storedName } from '../lib/storage';
@@ -58,6 +64,7 @@ export function LobbyRoute() {
 
   return (
     <Screen>
+      <WallBackdrop />
       <div className="flex flex-1 flex-col pt-10">
         <Link to="/" className="self-center" aria-label="Home">
           <Logo />

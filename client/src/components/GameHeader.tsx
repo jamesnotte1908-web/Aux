@@ -2,7 +2,8 @@ import type { ClientState } from '@shared/types';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRoom } from '../hooks/useRoom';
-import { Logo } from './Logo';
+import { Equalizer } from './Logo';
+import { vibeGradient } from '../lib/vibes';
 import { Pill } from './Layout';
 
 export function GameHeader({ state }: { state: ClientState }) {
@@ -13,8 +14,14 @@ export function GameHeader({ state }: { state: ClientState }) {
   const activeCount = state.players.filter((p) => p.status === 'active').length;
   return (
     <header className="flex items-center justify-between gap-2 py-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <Logo size="sm" className="[&>span]:hidden" />
+      <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/[0.08] bg-black/30 py-1.5 pl-3 pr-3.5 backdrop-blur-md">
+        <Equalizer
+          height={16}
+          barWidth={3}
+          gap={2}
+          playing={state.phase === 'listen' || state.phase === 'prompt'}
+          color={vibeGradient(r?.prompt.vibe ?? null, 180)}
+        />
         {state.phase === 'gameover' && <span className="text-sm font-bold">Game over</span>}
         {r && state.phase !== 'gameover' && (
           <span className="truncate text-sm font-bold">

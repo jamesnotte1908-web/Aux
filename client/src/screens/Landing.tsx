@@ -1,25 +1,94 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROOM_CODE_LENGTH } from '@shared/constants';
+import { ROOM_CODE_LENGTH, VIBES, VIBE_LABELS } from '@shared/constants';
 import { isValidRoomCode, normalizeRoomCode } from '@shared/engine/roomCode';
+import { ArtWall } from '../components/ArtWall';
+import { Avatar } from '../components/Avatar';
+import { usePlainBackdrop } from '../components/Backdrop';
 import { Button } from '../components/Button';
+import { IconCrown } from '../components/icons';
 import { Screen } from '../components/Layout';
 import { Logo } from '../components/Logo';
 import { useRoom } from '../hooks/useRoom';
+import { artForVibe, artUrl, vibeGradient } from '../lib/vibes';
 
 const STEPS = [
-  ['Host a game', 'Pick the vibes and share a 4-letter code.'],
-  ['Get a prompt', 'Everyone gets the same situation to soundtrack.'],
-  ['Pick a song', 'Search YouTube and clip the perfect moment.'],
-  ['Rate the picks', 'Songs play anonymously. Rate each one 1 to 5.'],
-  ['Crown the winner', 'Highest average takes the round. Best taste wins.'],
+  ['Host', 'Pick the vibes, share a 4-letter code.'],
+  ['Prompt', 'Everyone gets the same situation to soundtrack.'],
+  ['Pick', 'Search YouTube and clip the perfect 20 seconds.'],
+  ['Rate', 'Songs play anonymously. Rate each one 1 to 5.'],
+  ['Win', 'Highest average takes the round. Best taste wins.'],
 ] as const;
+
+const SAMPLE = [
+  { id: 'OPf0YbXqDm0', title: 'Uptown Funk', who: 'Maya', score: '4.8' },
+  { id: 'btPJPFnesV4', title: 'Eye of the Tiger', who: 'Jules', score: '4.1' },
+  { id: '9bZkp7q19f0', title: 'Gangnam Style', who: 'Theo', score: '2.6' },
+];
+
+const HERO_ART = artForVibe(null);
+
+function VibeMarquee() {
+  const items = [...VIBES, ...VIBES];
+  return (
+    <div className="relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)]" aria-hidden="true">
+      <div className="flex w-max animate-marquee gap-2">
+        {items.map((v, i) => (
+          <span
+            key={i}
+            className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-extrabold text-black shadow-lg shadow-black/30"
+            style={{ background: vibeGradient(v) }}
+          >
+            {VIBE_LABELS[v].label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SampleRound() {
+  return (
+    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-surface/80 p-4 backdrop-blur-md">
+      <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-40 blur-3xl" style={{ background: vibeGradient('hype') }} />
+      <div className="relative flex items-center justify-between">
+        <span className="rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black" style={{ background: vibeGradient('hype') }}>
+          Hype / DJ
+        </span>
+        <span className="text-xs font-semibold text-white/50">Example round</span>
+      </div>
+      <p className="relative mt-3 text-[19px] font-extrabold leading-snug tracking-tight">“Walking into the party like you own the place”</p>
+      <ol className="relative mt-4 flex flex-col gap-2">
+        {SAMPLE.map((s, i) => (
+          <li key={s.id} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2 pr-3">
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl">
+              <img src={artUrl(s.id)} alt="" className="h-full w-full scale-[1.35] object-cover" loading="lazy" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 truncate text-[15px] font-bold">
+                {s.title}
+                {i === 0 && <IconCrown width={15} height={15} className="shrink-0 text-amber-300" />}
+              </div>
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                <Avatar id={s.who} name={s.who} size={16} /> {s.who}
+              </div>
+            </div>
+            <span className={i === 0 ? 'text-gradient text-xl font-black' : 'text-xl font-black text-white/70'} style={i === 0 ? { backgroundImage: vibeGradient(null) } : undefined}>
+              {s.score}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export function Landing() {
   const navigate = useNavigate();
   const { notice, setNotice } = useRoom();
   const [code, setCode] = useState('');
   const valid = isValidRoomCode(code);
+  usePlainBackdrop();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -29,15 +98,33 @@ export function Landing() {
   };
 
   return (
-    <Screen>
-      <div className="flex flex-1 flex-col">
-        <div className="flex animate-fade-up flex-col items-center pt-14 pb-10 text-center">
-          <Logo />
-          <p className="mt-4 max-w-[280px] text-[15px] leading-relaxed text-muted">
-            The party game where your music taste goes on trial.
+    <Screen className="!pt-0">
+      <section className="relative -mx-5 mb-2 flex h-[min(54dvh,440px)] min-h-[330px] flex-col justify-end overflow-hidden pb-5">
+        <ArtWall ids={HERO_ART} columns={5} speed={55} className="opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-b from-bg/40 via-bg/50 to-bg" />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(70% 45% at 10% 10%, rgba(255,46,136,0.35), transparent 70%), radial-gradient(70% 45% at 95% 30%, rgba(30,215,96,0.28), transparent 70%)',
+          }}
+        />
+        <div
+          className="absolute inset-x-0 bottom-0 h-2/3"
+          style={{ background: 'radial-gradient(60% 50% at 50% 55%, rgba(10,10,10,0.75), transparent 75%)' }}
+        />
+        <div className="relative flex animate-fade-up flex-col items-center px-5 text-center">
+          <Logo size="xl" />
+          <p className="mt-3 text-[17px] font-semibold text-white/80">
+            Your music taste, <span className="text-gradient font-extrabold" style={{ backgroundImage: vibeGradient('hype', 90) }}>on trial.</span>
           </p>
         </div>
+        <div className="relative mt-6">
+          <VibeMarquee />
+        </div>
+      </section>
 
+      <div className="flex flex-1 flex-col">
         {notice && (
           <div className="mb-4 animate-fade-up rounded-2xl border border-danger/30 bg-danger/10 px-4 py-3 text-center text-sm font-medium text-danger" role="alert">
             {notice}
@@ -59,7 +146,7 @@ export function Landing() {
             spellCheck={false}
             inputMode="text"
             maxLength={ROOM_CODE_LENGTH + 2}
-            className="tabular h-[72px] w-full rounded-2xl border border-line-strong bg-surface text-center text-[34px] font-extrabold uppercase tracking-[0.35em] placeholder:text-[22px] placeholder:font-bold placeholder:tracking-[0.06em] placeholder:text-white/30 focus:border-accent focus:outline-none"
+            className="tabular h-[72px] w-full rounded-2xl border border-white/10 bg-white/[0.05] text-center text-[34px] font-extrabold uppercase tracking-[0.35em] backdrop-blur-md placeholder:text-[22px] placeholder:font-bold placeholder:tracking-[0.06em] placeholder:text-white/30 focus:border-accent focus:bg-white/[0.07] focus:outline-none"
           />
           <Button type="submit" disabled={!valid}>
             Join game
@@ -68,23 +155,27 @@ export function Landing() {
             <span className="h-px flex-1 bg-white/10" /> or <span className="h-px flex-1 bg-white/10" />
           </div>
           <Button variant="secondary" onClick={() => navigate('/host')}>
-            Host game
+            Host a game
           </Button>
+          <p className="text-center text-xs text-white/40">Play solo with bots or with up to 12 friends.</p>
         </form>
 
-        <section className="mt-12 animate-fade-up" style={{ animationDelay: '120ms' }} aria-labelledby="how">
-          <h2 id="how" className="mb-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white/90">
-            How to play
+        <section className="mt-10 animate-fade-up" style={{ animationDelay: '120ms' }} aria-labelledby="how">
+          <h2 id="how" className="mb-3 text-[13px] font-bold uppercase tracking-[0.1em] text-white/60">
+            How it plays
           </h2>
-          <ol className="flex flex-col gap-3">
+          <SampleRound />
+          <ol className="mt-5 grid grid-cols-1 gap-2.5">
             {STEPS.map(([title, body], i) => (
-              <li key={title} className="flex gap-3.5">
-                <span className="tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-extrabold text-accent">
+              <li key={title} className="flex items-center gap-3.5">
+                <span
+                  className="tabular flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black text-black"
+                  style={{ background: vibeGradient(VIBES[(i * 3) % VIBES.length]!) }}
+                >
                   {i + 1}
                 </span>
-                <div className="pt-0.5">
-                  <div className="font-bold">{title}</div>
-                  <div className="text-sm leading-snug text-muted">{body}</div>
+                <div>
+                  <span className="font-extrabold">{title}.</span> <span className="text-[15px] text-muted">{body}</span>
                 </div>
               </li>
             ))}
@@ -92,12 +183,6 @@ export function Landing() {
         </section>
 
         <footer className="mt-auto flex justify-center gap-5 pt-12 pb-2 text-xs text-white/40">
-          <a href="#privacy" className="hover:text-white/70" onClick={(e) => e.preventDefault()}>
-            Privacy
-          </a>
-          <a href="#feedback" className="hover:text-white/70" onClick={(e) => e.preventDefault()}>
-            Feedback
-          </a>
           <span>No sign-up. Free forever.</span>
         </footer>
       </div>

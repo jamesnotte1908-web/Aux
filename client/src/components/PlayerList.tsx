@@ -1,7 +1,7 @@
 import type { PublicPlayer } from '@shared/types';
 import { cx } from '../lib/format';
 import { Avatar } from './Avatar';
-import { IconBoot, IconCrown } from './icons';
+import { IconBoot, IconBot, IconCrown } from './icons';
 
 export function PlayerList({
   players,
@@ -30,7 +30,7 @@ export function PlayerList({
         return (
           <li
             key={p.id}
-            className="flex min-h-14 animate-fade-up items-center gap-3 rounded-2xl border border-line bg-surface/90 px-3 py-2"
+            className="flex min-h-14 animate-fade-up items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface/75 px-3 py-2 backdrop-blur-xl"
             style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
           >
             <div className="relative">
@@ -49,8 +49,9 @@ export function PlayerList({
                 {p.isHost && <IconCrown width={16} height={16} className="shrink-0 text-amber-300" aria-label="host" />}
                 {p.id === you && <span className="shrink-0 text-xs font-medium text-muted">(you)</span>}
               </div>
-              <div className="text-xs text-muted">
-                {offline ? 'Reconnecting…' : p.status === 'eliminated' ? 'Eliminated · spectating' : p.isBot ? 'Bot' : 'Ready'}
+              <div className="flex items-center gap-1 text-xs text-muted">
+                {p.isBot && !offline && p.status !== 'eliminated' && <IconBot width={13} height={13} />}
+                {offline ? 'Reconnecting…' : p.status === 'eliminated' ? 'Eliminated · spectating' : p.isBot ? 'Bot' : <span className="font-semibold text-accent">Ready</span>}
                 {p.kickVotes > 0 && !isHost && ` · ${p.kickVotes}/${needed} kick votes`}
               </div>
             </div>

@@ -21,8 +21,13 @@ function thumbSvg(id) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h},70%,55%)"/><stop offset="1" stop-color="hsl(${(h + 70) % 360},70%,30%)"/></linearGradient></defs><rect width="480" height="360" fill="url(#g)"/><circle cx="340" cy="120" r="90" fill="rgba(255,255,255,.18)"/><circle cx="120" cy="260" r="60" fill="rgba(0,0,0,.2)"/></svg>`;
 }
 
+// REAL_THUMBS=1 (with PW_PROXY in sandboxes) loads real album art instead of placeholder gradients.
+const REAL_THUMBS = process.env.REAL_THUMBS === '1';
+const PROXY = process.env.PW_PROXY ? { server: process.env.PW_PROXY, bypass: 'localhost,127.0.0.1' } : undefined;
+
 async function stubYouTube(context) {
   await context.route('https://www.youtube.com/iframe_api', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE_YT }));
+  if (REAL_THUMBS) return;
   await context.route('https://i.ytimg.com/**', (r) => {
     const id = r.request().url().split('/vi/')[1]?.split('/')[0] ?? 'x';
     r.fulfill({ contentType: 'image/svg+xml', body: thumbSvg(id) });
@@ -36,18 +41,24 @@ const shot = async (page, name) => {
 };
 
 async function main() {
-  const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const browser = await chromium.launch({ proxy: PROXY });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    ignoreHTTPSErrors: !!PROXY,
+  });
   await stubYouTube(context);
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('PAGE ERROR', e.message));
   page.on('console', (m) => m.type() === 'error' && console.error('console:', m.text()));
 
   await page.goto(BASE);
-  await page.getByRole('button', { name: 'Host game' }).waitFor();
+  await page.getByRole('button', { name: 'Host a game' }).waitFor();
   await shot(page, '01-landing');
 
-  await page.getByRole('button', { name: 'Host game' }).click();
+  await page.getByRole('button', { name: 'Host a game' }).click();
   await page.getByRole('button', { name: /Love/ }).click();
   await page.getByRole('button', { name: /Throwbacks/ }).click();
   await page.getByRole('button', { name: /Hype/ }).click();

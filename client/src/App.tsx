@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useLayoutEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { BackdropProvider } from './components/Backdrop';
 import { ConnectionBanner, Toasts } from './components/Toasts';
 import { RoomProvider } from './hooks/useRoom';
@@ -8,6 +9,14 @@ import { Host } from './screens/Host';
 import { Landing } from './screens/Landing';
 import { LobbyRoute } from './screens/LobbyRoute';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -15,6 +24,7 @@ export function App() {
         <RoomProvider>
           <YouTubeProvider>
             <BackdropProvider>
+              <ScrollToTop />
               <ConnectionBanner />
               <Routes>
                 <Route path="/" element={<Landing />} />
