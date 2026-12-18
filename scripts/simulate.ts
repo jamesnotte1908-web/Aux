@@ -68,8 +68,14 @@ class SimPlayer {
       this.acted.add(key('pick'));
       const start = 10 + Math.floor(Math.random() * 60);
       const videoId = VIDEO_IDS[Math.floor(Math.random() * VIDEO_IDS.length)]!;
+      const sock = this.socket;
       setTimeout(() => {
-        void emit(this.socket, 'song:submit', {
+        // Reconnected in the meantime: let the next state from the new socket submit instead.
+        if (sock !== this.socket) {
+          this.acted.delete(key('pick'));
+          return;
+        }
+        void emit(sock, 'song:submit', {
           videoId,
           title: `Song for ${this.name}`,
           channel: 'Sim',
