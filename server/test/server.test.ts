@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS, DURATIONS, QUICK_PLAY_SETTINGS, type SearchResult } from '@shared/index';
 import { Room } from '../src/room';
 import { RoomManager } from '../src/rooms';
+import { startKeepAwake } from '../src/keepAwake';
 import { addBot, chooseBotSong, driveBots, removeBot } from '../src/bots';
 import { BOT_SONGS } from '../src/botSongs';
 import { publicIdFor } from '../src/sockets';
@@ -517,5 +518,27 @@ describe('quick play (public rooms)', () => {
     expect(room.players.has('r4')).toBe(true);
     room.voteKick('r2', 'r4');
     expect(room.players.has('r4')).toBe(false);
+  });
+});
+
+describe('keep awake', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('is off without a public URL, and pings /api/health on an interval when set', async () => {
+    expect(startKeepAwake({})).toBeNull();
+    expect(startKeepAwake({ RENDER_EXTERNAL_URL: 'https://x.example', KEEP_AWAKE: 'false' })).toBeNull();
+    vi.useFakeTimers();
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => {
+      calls.push(u);
+      return { ok: true } as Response;
+    });
+    const stop = startKeepAwake({ RENDER_EXTERNAL_URL: 'https://x.example' }, 1000)!;
+    await vi.advanceTimersByTimeAsync(3100);
+    stop();
+    expect(calls).toEqual(['https://x.example/api/health', 'https://x.example/api/health', 'https://x.example/api/health']);
   });
 });

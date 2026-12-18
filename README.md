@@ -53,7 +53,7 @@ The game needs a long-running Node process: Socket.IO keeps a WebSocket open to 
 1. **Server on Render** (free tier works): New > Blueprint, point it at this repo. `render.yaml` builds the `Dockerfile` and health-checks `/api/health`. Set `CORS_ORIGIN` to your Netlify URL (for example `https://aux-arena.netlify.app`) and optionally `YOUTUBE_API_KEY`. Note the service URL, e.g. `https://aux-arena.onrender.com`.
 2. **Client on Netlify**: Add new site > Import from Git, pick this repo. `netlify.toml` already sets the build command (`npm ci && npm run build:client`), publish dir (`client/dist`), Node 22 and the SPA redirect for `/lobby/CODE` links. Under Site configuration > Environment variables, set `VITE_SERVER_URL` to the Render URL, then redeploy.
 
-Render's free tier sleeps after ~15 minutes idle; the first player then waits ~30-60s for it to wake. A paid instance or Fly.io with `min_machines_running = 1` avoids that. Rooms live in memory, so a restart or redeploy ends games in progress. Run a single instance (no horizontal scaling) because room state is not shared between instances.
+Render's free tier sleeps after ~15 minutes idle, so the server keeps itself awake: every 10 minutes it requests its own `/api/health` through its public URL (`RENDER_EXTERNAL_URL`, which Render sets; `KEEP_AWAKE_URL` overrides it on other hosts, `KEEP_AWAKE=false` turns it off). One always-on service fits inside Render's 750 free hours a month. Rooms live in memory, so a restart or redeploy ends games in progress. Run a single instance (no horizontal scaling) because room state is not shared between instances.
 
 ### Option B: one service (Render or Fly.io), no Netlify
 
