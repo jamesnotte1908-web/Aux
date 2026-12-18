@@ -1,0 +1,144 @@
+import type { Server, Socket } from 'socket.io';
+import { normalizeRoomCode } from '@shared/engine/roomCode';
+import { randomName, sanitizeName } from '@shared/engine/names';
+import type { Ack, Settings } from '@shared/types';
+import type { ZodType } from 'zod';
+import { addBot } from './bots';
+import type { Room } from './room';
+import type { RoomManager } from './rooms';
+import {
+  createSchema,
+  joinSchema,
+  kickSchema,
+  rateSchema,
+  settingsUpdateSchema,
+  submitSchema,
+  syncSchema,
+} from './schemas';
+
+interface SocketData {
+  playerId?: string;
+  code?: string;
+}
+
+type AnyAck = (res: Ack<Record<string, unknown>>) => void;
+
+function safeAck(ack: unknown): AnyAck {
+  return typeof ack === 'function' ? (ack as AnyAck) : () => {};
+}
+
+export function broadcastRoom(io: Server, room: Room): void {
+  for (const player of room.players.values()) {
+    if (player.isBot) continue;
+    io.to(`player:${room.code}:${player.id}`).emit('room:state', room.snapshotFor(player.id));
+  }
+}
+
+export function registerSockets(io: Server, manager: RoomManager, opts: { devTools: boolean }): void {
+  io.on('connection', (socket: Socket) => {
+    const data = socket.data as SocketData;
+
+    const attach = (room: Room, playerId: string) => {
+      if (data.code && data.code !== room.code) socket.leave(`player:${data.code}:${data.playerId}`);
+      data.code = room.code;
+      data.playerId = playerId;
+      socket.join(`player:${room.code}:${playerId}`);
+      socket.emit('room:state', room.snapshotFor(playerId));
+    };
+
+    const current = (): { room: Room; playerId: string } | null => {
+      if (!data.code || !data.playerId) return null;
+      const room = manager.get(data.code);
+      if (!room || !room.players.has(data.playerId)) return null;
+      return { room, playerId: data.playerId };
+    };
+
+    /** Wrap a handler with payload validation and membership checks. */
+    function on<T>(
+      event: string,
+      schema: ZodType<T> | null,
+      handler: (ctx: { room: Room; playerId: string }, payload: T) => string | null | void,
+    ) {
+      socket.on(event, (payload: unknown, ack?: unknown) => {
+        const reply = safeAck(ack);
+        const ctx = current();
+        if (!ctx) return reply({ ok: false, error: "You're not in a room" });
+        let parsed = payload as T;
+        if (schema) {
+          const res = schema.safeParse(payload ?? {});
+          if (!res.success) return reply({ ok: false, error: res.error.issues[0]?.message ?? 'Invalid request' });
+          parsed = res.data;
+        }
+        try {
+          const err = handler(ctx, parsed);
+          if (err) return reply({ ok: false, error: err });
+          reply({ ok: true });
+        } catch (e) {
+          console.error(`[socket] ${event} failed`, e);
+          reply({ ok: false, error: 'Something went wrong' });
+        }
+      });
+    }
+
+    socket.on('time:sync', (payload: unknown, ack?: unknown) => {
+      const res = syncSchema.safeParse(payload);
+      safeAck(ack)({ ok: true, clientTime: res.success ? res.data.clientTime : 0, serverNow: Date.now() });
+    });
+
+    socket.on('room:create', (payload: unknown, ack?: unknown) => {
+      const reply = safeAck(ack);
+      const res = createSchema.safeParse(payload);
+      if (!res.success) return reply({ ok: false, error: res.error.issues[0]?.message ?? 'Invalid settings' });
+      const name = sanitizeName(res.data.name) || randomName();
+      const room = manager.create({ id: res.data.playerId, name }, res.data.settings as Settings);
+      attach(room, res.data.playerId);
+      reply({ ok: true, code: room.code });
+    });
+
+    socket.on('room:join', (payload: unknown, ack?: unknown) => {
+      const reply = safeAck(ack);
+      const res = joinSchema.safeParse(payload);
+      if (!res.success) return reply({ ok: false, error: 'Invalid join request' });
+      const code = normalizeRoomCode(res.data.code);
+      const room = manager.get(code);
+      if (!room) return reply({ ok: false, error: `Room ${code || res.data.code} doesn't exist (or has ended)`, reason: 'not_found' });
+      const name = res.data.name !== undefined ? sanitizeName(res.data.name) || randomName() : null;
+      const result = room.join(res.data.playerId, name);
+      if ('error' in result) return reply({ ok: false, error: result.error, reason: result.reason ?? 'refused' });
+      attach(room, res.data.playerId);
+      reply({ ok: true, code: room.code, rejoined: result.rejoined });
+    });
+
+    on('room:settings', settingsUpdateSchema, ({ room, playerId }, p) => room.updateSettings(playerId, p.settings as Settings));
+    on('game:start', null, ({ room, playerId }) => room.start(playerId));
+    on('prompt:skip', null, ({ room, playerId }) => room.voteSkip(playerId));
+    on('song:submit', submitSchema, ({ room, playerId }, p) => room.submit(playerId, p));
+    on('rating:set', rateSchema, ({ room, playerId }, p) => room.rate(playerId, p.index, p.value));
+    on('player:kick', kickSchema, ({ room, playerId }, p) => room.voteKick(playerId, p.targetId));
+    on('game:playAgain', null, ({ room, playerId }) => room.playAgain(playerId));
+    on('room:leave', null, ({ room, playerId }) => {
+      socket.leave(`player:${room.code}:${playerId}`);
+      data.code = undefined;
+      data.playerId = undefined;
+      room.removePlayer(playerId);
+    });
+    on('bot:add', null, ({ room, playerId }) => {
+      if (!opts.devTools) return 'Dev tools are disabled';
+      if (playerId !== room.hostId) return 'Only the host can add bots';
+      if (room.phase !== 'lobby') return 'Bots can only join in the lobby';
+      if (room.present().length >= 12) return 'Room is full';
+      addBot(room);
+      return null;
+    });
+
+    socket.on('disconnect', () => {
+      const ctx = current();
+      if (!ctx) return;
+      // Only mark disconnected if no other socket for this player is still connected.
+      const roomName = `player:${ctx.room.code}:${ctx.playerId}`;
+      const others = io.sockets.adapter.rooms.get(roomName);
+      if (others && others.size > 0) return;
+      ctx.room.disconnect(ctx.playerId);
+    });
+  });
+}

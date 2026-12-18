@@ -1,0 +1,224 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_SETTINGS, type SearchResult } from '@shared/index';
+import { Room } from '../src/room';
+import { LruCache, RateLimiter } from '../src/search/cache';
+import { parseIsoDuration } from '../src/search/official';
+import { SearchService, filterResults } from '../src/search/service';
+import { QuotaExceededError, type SearchProvider } from '../src/search/types';
+
+const r = (videoId: string, title: string, durationSec?: number): SearchResult => ({
+  videoId,
+  title,
+  channel: 'c',
+  thumbnail: '',
+  durationSec,
+});
+
+function provider(name: string, impl: (q: string) => Promise<SearchResult[]>): SearchProvider & { calls: number } {
+  const p = {
+    name,
+    calls: 0,
+    search: async (q: string) => {
+      p.calls += 1;
+      return impl(q);
+    },
+  };
+  return p;
+}
+
+describe('search service', () => {
+  const quiet = () => {};
+
+  it('filters by duration and pushes junk down', () => {
+    const out = filterResults([
+      r('aaaaaaaaaaa', 'Song (Reaction)', 200),
+      r('bbbbbbbbbbb', 'Song', 200),
+      r('ccccccccccc', 'Short', 10),
+      r('ddddddddddd', 'Mix', 20 * 60),
+      r('eeeeeeeeeee', 'Unknown length'),
+    ]);
+    expect(out.map((x) => x.videoId)).toEqual(['bbbbbbbbbbb', 'eeeeeeeeeee', 'aaaaaaaaaaa']);
+  });
+
+  it('caches by normalized query', async () => {
+    const fb = provider('fb', async () => [r('aaaaaaaaaaa', 'x', 100)]);
+    const svc = new SearchService({ primary: null, fallback: fb, log: quiet });
+    await svc.search('Queen  Bohemian');
+    const second = await svc.search('  queen bohemian ');
+    expect(fb.calls).toBe(1);
+    expect(second.ok && second.source).toBe('cache');
+  });
+
+  it('falls back to keyless when the official quota is exhausted', async () => {
+    const official = provider('official', async () => {
+      throw new QuotaExceededError();
+    });
+    const fb = provider('fb', async () => [r('aaaaaaaaaaa', 'x', 100)]);
+    const log = vi.fn();
+    const svc = new SearchService({ primary: official, fallback: fb, log });
+    const res = await svc.search('first');
+    expect(res.ok && res.source).toBe('fb');
+    expect(log.mock.calls[0]![0]).toMatch(/quota/i);
+    await svc.search('second');
+    expect(official.calls).toBe(1); // backed off
+  });
+
+  it('returns a friendly error when everything fails', async () => {
+    const fb = provider('fb', async () => {
+      throw new Error('boom');
+    });
+    const svc = new SearchService({ primary: null, fallback: fb, log: quiet });
+    const res = await svc.search('anything');
+    expect(res).toEqual({ ok: false, status: 502, error: 'Search is having a moment, try again' });
+  });
+
+  it('resolves pasted YouTube links via lookup and rejects Spotify', async () => {
+    const fb = provider('fb', async () => []);
+    const lookup = vi.fn(async (id: string) => r(id, 'Pasted'));
+    const svc = new SearchService({ primary: null, fallback: fb, lookup, log: quiet });
+    const res = await svc.search('https://youtu.be/dQw4w9WgXcQ');
+    expect(res.ok && res.results[0]!.videoId).toBe('dQw4w9WgXcQ');
+    expect(fb.calls).toBe(0);
+    const spotify = await svc.search('https://open.spotify.com/track/123');
+    expect(spotify.ok).toBe(false);
+    if (!spotify.ok) expect(spotify.error).toBe('Paste a YouTube link, or search by song name');
+  });
+
+  it('parses ISO durations', () => {
+    expect(parseIsoDuration('PT4M13S')).toBe(253);
+    expect(parseIsoDuration('PT1H2M')).toBe(3720);
+    expect(parseIsoDuration('PT45S')).toBe(45);
+  });
+});
+
+describe('cache + rate limit', () => {
+  it('LRU evicts oldest and expires entries', () => {
+    let now = 0;
+    const c = new LruCache<number>(2, 100, () => now);
+    c.set('a', 1);
+    c.set('b', 2);
+    c.get('a');
+    c.set('c', 3);
+    expect(c.get('b')).toBeUndefined();
+    expect(c.get('a')).toBe(1);
+    now = 200;
+    expect(c.get('a')).toBeUndefined();
+  });
+
+  it('rate limits per key per window', () => {
+    let now = 0;
+    const rl = new RateLimiter(3, 1000, () => now);
+    expect([rl.allow('ip'), rl.allow('ip'), rl.allow('ip'), rl.allow('ip')]).toEqual([true, true, true, false]);
+    expect(rl.allow('other')).toBe(true);
+    now = 1001;
+    expect(rl.allow('ip')).toBe(true);
+  });
+});
+
+describe('room', () => {
+  const rooms: Room[] = [];
+  afterEach(() => {
+    rooms.forEach((x) => x.destroy());
+    rooms.length = 0;
+  });
+
+  function makeRoom(players = 3) {
+    const room = new Room('ABCD', { id: 'host-0000', name: 'Host' }, { ...DEFAULT_SETTINGS }, {
+      timeScale: 1,
+      devTools: false,
+      onChange: () => {},
+    });
+    rooms.push(room);
+    for (let i = 1; i < players; i++) room.join(`player-000${i}`, `P${i}`);
+    return room;
+  }
+
+  it('makes names unique and enforces the player cap', () => {
+    const room = makeRoom(1);
+    const a = room.join('player-aaaa', 'Host');
+    expect('player' in a && a.player.name).toBe('Host 2');
+    for (let i = 0; i < 10; i++) room.join(`player-x${i}xx`, `X${i}`);
+    const full = room.join('player-full', 'Late');
+    expect('error' in full && full.error).toMatch(/full/);
+  });
+
+  it('requires 3 players and refuses joins after start', () => {
+    const room = makeRoom(2);
+    expect(room.start('host-0000')).toMatch(/at least 3/);
+    room.join('player-0003', 'P3');
+    expect(room.start('player-0001')).toMatch(/Only the host/);
+    expect(room.start('host-0000')).toBeNull();
+    expect(room.phase).toBe('prompt');
+    const late = room.join('player-late', 'Late');
+    expect('error' in late && late.error).toMatch(/already started/);
+    // A known player can always rejoin.
+    const back = room.join('player-0001', null);
+    expect('player' in back && back.rejoined).toBe(true);
+  });
+
+  it('never leaks authorship before results and blocks self-rating', () => {
+    vi.useFakeTimers();
+    try {
+      const room = makeRoom(3);
+      room.start('host-0000');
+      vi.advanceTimersByTime(15_000);
+      expect(room.phase).toBe('pick');
+      const ids = ['host-0000', 'player-0001', 'player-0002'];
+      ids.forEach((id, i) =>
+        expect(room.submit(id, { videoId: `vid${i}aaaaaaa`.slice(0, 11), title: 'T', channel: 'C', startSec: 10, endSec: 30 })).toBeNull(),
+      );
+      expect(room.phase).toBe('listen');
+      const snap = room.snapshotFor('player-0001');
+      expect(snap.round?.outcome).toBeNull();
+      expect(JSON.stringify(snap)).not.toContain('"authorId"');
+      const listen = room.currentListen()!;
+      expect(room.rate(listen.authorId, listen.index, 5)).toMatch(/own song/);
+      const viewer = room.snapshotFor(listen.authorId);
+      expect(viewer.round?.listen?.isYours).toBe(true);
+      expect(viewer.round?.listen?.canRate).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('kicks on majority vote and reassigns host when the host leaves', () => {
+    const room = makeRoom(4);
+    room.voteKick('player-0001', 'player-0003');
+    expect(room.players.has('player-0003')).toBe(true);
+    room.voteKick('player-0002', 'player-0003');
+    // 3 other connected humans: 2 votes > 1.5 -> kicked
+    expect(room.players.has('player-0003')).toBe(false);
+    const again = room.join('player-0003', 'Back');
+    expect('error' in again).toBe(true);
+    room.removePlayer('host-0000');
+    expect(room.hostId).toBe('player-0001');
+  });
+
+  it('skips the prompt on a strict majority, at most twice per round', () => {
+    const room = makeRoom(4);
+    room.start('host-0000');
+    const first = room.snapshotFor('host-0000').round!.prompt.text;
+    expect(room.snapshotFor('host-0000').round!.skipNeeded).toBe(3);
+    room.voteSkip('host-0000');
+    room.voteSkip('player-0001');
+    expect(room.snapshotFor('host-0000').round!.prompt.text).toBe(first);
+    room.voteSkip('player-0002');
+    expect(room.snapshotFor('host-0000').round!.prompt.text).not.toBe(first);
+    for (const id of ['host-0000', 'player-0001', 'player-0002']) room.voteSkip(id);
+    expect(room.snapshotFor('host-0000').round!.skipsLeft).toBe(0);
+    expect(room.voteSkip('host-0000')).toMatch(/No skips/);
+  });
+
+  it('validates clip length on submit', () => {
+    vi.useFakeTimers();
+    try {
+      const room = makeRoom(3);
+      room.start('host-0000');
+      vi.advanceTimersByTime(15_000);
+      expect(room.submit('host-0000', { videoId: 'dQw4w9WgXcQ', startSec: 0, endSec: 45 })).toMatch(/20 seconds/);
+      expect(room.submit('host-0000', { videoId: 'not valid!!', startSec: 0, endSec: 20 })).toMatch(/Invalid/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

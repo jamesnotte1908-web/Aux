@@ -1,0 +1,50 @@
+{
+  "name": "aux-arena",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c green,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "cross-env DEV_TOOLS=true tsx watch --tsconfig server/tsconfig.json server/src/index.ts",
+    "dev:client": "vite --config client/vite.config.ts",
+    "build": "npm run build:client && npm run build:server",
+    "build:client": "vite build --config client/vite.config.ts",
+    "build:server": "esbuild server/src/index.ts --bundle --platform=node --target=node20 --format=esm --packages=external --tsconfig=server/tsconfig.json --outfile=server/dist/index.js",
+    "start": "node server/dist/index.js",
+    "test": "vitest run",
+    "typecheck": "tsc -p shared/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit && tsc -p client/tsconfig.json --noEmit && tsc -p scripts/tsconfig.json --noEmit",
+    "lint:prompts": "tsx scripts/lint-prompts.ts",
+    "simulate": "tsx --tsconfig scripts/tsconfig.json scripts/simulate.ts"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "socket.io": "4.8.4",
+    "youtube-sr": "4.3.12",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/youtube": "0.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "concurrently": "10.1.0",
+    "cross-env": "10.1.0",
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8",
+    "socket.io-client": "4.8.4",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
