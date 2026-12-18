@@ -34,13 +34,11 @@ export function Countdown({
   endsAt,
   totalMs,
   size = 140,
-  label,
   colors = { from: '#5dffa0', to: '#1ed760' },
 }: {
   endsAt: number | null;
   totalMs: number;
   size?: number;
-  label?: string;
   colors?: { from: string; to: string };
 }) {
   const gid = useId();
@@ -53,7 +51,7 @@ export function Countdown({
   const urgent = seconds <= 5 && remaining > 0;
   const announcement = useAnnouncement(seconds);
   // Two digits get a smaller size so "10" never crowds the ring.
-  const fontSize = Math.round(size * (seconds >= 10 ? 0.36 : 0.42));
+  const fontSize = Math.round(size * (seconds >= 10 ? 0.38 : 0.44));
   return (
     <div className="relative shrink-0 rounded-full" style={{ width: size, height: size }}>
       <span
@@ -82,7 +80,7 @@ export function Countdown({
           style={{ transition: 'stroke 200ms' }}
         />
       </svg>
-      {/* The number sits at the exact center; the label hangs below it without pushing it up. */}
+      {/* The number sits at the exact center of the ring. */}
       <div className="absolute inset-0 flex items-center justify-center">
         <span
           key={seconds}
@@ -92,15 +90,6 @@ export function Countdown({
           {seconds}
         </span>
       </div>
-      {label && (
-        <span
-          className="absolute inset-x-0 text-center text-[10px] font-bold uppercase leading-none tracking-[0.18em] text-white/45"
-          style={{ top: `calc(50% + ${Math.round(size * 0.22)}px)` }}
-          aria-hidden="true"
-        >
-          {label}
-        </span>
-      )}
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>
