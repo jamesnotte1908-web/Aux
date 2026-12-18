@@ -56,8 +56,8 @@ export function SettingsForm({ value, onChange }: { value: Settings; onChange: (
           value={value.mode}
           onChange={(mode) => onChange({ ...value, mode })}
           options={[
-            { value: 'knockout', label: 'Knockout' },
             { value: 'classic', label: 'Classic' },
+            { value: 'knockout', label: 'Knockout' },
           ]}
         />
       </section>

@@ -24,7 +24,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   vibeMode: 'everything',
   vibes: [],
-  mode: 'knockout',
+  mode: 'classic',
   rounds: 5,
   clipLength: 20,
   judgingMode: 'rating',
@@ -32,7 +32,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 /** Settings for rooms created by Quick play: everyone plays every round. */
-export const QUICK_PLAY_SETTINGS: Settings = { ...DEFAULT_SETTINGS, mode: 'classic', rounds: 5 };
+export const QUICK_PLAY_SETTINGS: Settings = { ...DEFAULT_SETTINGS, rounds: 5 };
 
 export interface Prompt {
   id: string;
