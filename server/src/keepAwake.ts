@@ -21,7 +21,7 @@ export function startKeepAwake(env: NodeJS.ProcessEnv = process.env, intervalMs 
 
   const ping = async (retry: boolean) => {
     try {
-      const res = await fetch(url, { headers: { 'user-agent': 'aux-arena-keep-awake' }, signal: AbortSignal.timeout(20_000) });
+      const res = await fetch(url, { headers: { 'user-agent': 'tunedown-keep-awake' }, signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       keepAwakeStatus.ok += 1;
       keepAwakeStatus.lastOkAt = new Date().toISOString();

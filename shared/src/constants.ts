@@ -1,5 +1,5 @@
 /** Change the product name here and only here. */
-export const APP_NAME = 'Aux Arena';
+export const APP_NAME = 'Tunedown';
 
 export const VIBES = ['hype', 'love', 'sad', 'anger', 'throwbacks', 'chill', 'gym', 'unhinged'] as const;
 export type Vibe = (typeof VIBES)[number];

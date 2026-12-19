@@ -1,4 +1,4 @@
-# Aux Arena
+# Tunedown
 
 A free, no-login, mobile-first multiplayer party game. Players join a room with a 4-letter code, get a prompt, each pick a YouTube clip, rate everyone else's picks 1-5, and a winner is crowned. While a clip plays, anyone can throw live reactions (🔥 🕺 😍 😭 💀 🤢) that float up on everyone's screen, anonymously, so they never give away whose song it is. **Quick play** on the home screen drops you into an open public lobby with randoms (or opens one others get matched into); public lobbies start on their own 30s after a second person joins, fill empty seats with bots, and roll into the next game after the results. Hosts can also open their own lobby to randoms.
 
