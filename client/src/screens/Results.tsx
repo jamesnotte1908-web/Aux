@@ -76,7 +76,7 @@ export function Results({ state }: { state: ClientState }) {
               key={e.playerId}
               className={cx(
                 'animate-fade-up rounded-2xl border px-3 py-3',
-                won ? 'border-accent/70 bg-accent/[0.12] backdrop-blur-xl' : out ? 'border-danger/40 bg-danger/[0.1] backdrop-blur-xl' : 'border-white/[0.07] bg-surface/75 backdrop-blur-xl',
+                won ? 'border-accent/70 bg-accent/[0.12]' : out ? 'border-danger/40 bg-danger/[0.1]' : 'border-white/[0.07] bg-surface/90',
               )}
               style={{ animationDelay: `${(o.entries.length - 1 - i) * 220}ms` }}
             >
@@ -148,7 +148,7 @@ export function Results({ state }: { state: ClientState }) {
       ) : (
         <section className="mt-2">
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.1em] text-muted">Leaderboard</p>
-          <ol className="overflow-hidden rounded-2xl border border-white/[0.07] bg-surface/75 backdrop-blur-xl">
+          <ol className="overflow-hidden rounded-2xl border border-white/[0.07] bg-surface/90">
             {leaderboard.map((p, i) => (
               <li key={p.id} className="flex items-center gap-3 border-b border-line px-4 py-2.5 last:border-0">
                 <span className="tabular w-4 text-sm font-bold text-muted">{i + 1}</span>

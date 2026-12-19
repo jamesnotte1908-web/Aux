@@ -91,7 +91,7 @@ export function Host() {
             role="switch"
             aria-checked={isPublic}
             onClick={() => setIsPublic((v) => !v)}
-            className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface/75 px-4 py-3 text-left backdrop-blur-xl"
+            className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-line bg-surface/90 px-4 py-3 text-left"
           >
             <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', isPublic ? 'bg-accent/15 text-accent' : 'bg-white/[0.06] text-muted')}>
               <IconGlobe width={20} height={20} />

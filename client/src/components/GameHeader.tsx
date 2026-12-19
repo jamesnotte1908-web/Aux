@@ -14,7 +14,7 @@ export function GameHeader({ state }: { state: ClientState }) {
   const activeCount = state.players.filter((p) => p.status === 'active').length;
   return (
     <header className="flex items-center justify-between gap-2 py-3">
-      <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/[0.08] bg-black/30 py-1.5 pl-3 pr-3.5 backdrop-blur-md">
+      <div className="flex min-w-0 items-center gap-2 rounded-full border border-white/[0.08] bg-black/30 py-1.5 pl-3 pr-3.5">
         <Equalizer
           height={16}
           barWidth={3}

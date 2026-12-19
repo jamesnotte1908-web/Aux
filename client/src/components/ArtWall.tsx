@@ -36,7 +36,7 @@ export const ArtWall = memo(function ArtWall({
         {cols.map((col, c) => (
           <div
             key={c}
-            className="flex min-w-0 flex-1 flex-col gap-3 animate-art-drift"
+            className="flex min-w-0 flex-1 flex-col gap-3 animate-art-drift will-change-transform"
             style={{
               animationDuration: `${speed + c * 9}s`,
               animationDirection: c % 2 ? 'reverse' : 'normal',

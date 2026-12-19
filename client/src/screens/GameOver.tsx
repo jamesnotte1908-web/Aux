@@ -62,7 +62,7 @@ export function GameOver({ state }: { state: ClientState }) {
               key={s.playerId}
               className={cx(
                 'flex animate-fade-up items-center gap-3 rounded-2xl border px-3 py-2.5',
-                s.place === 1 ? 'border-accent/60 bg-accent/[0.12] backdrop-blur-xl' : 'border-white/[0.07] bg-surface/75 backdrop-blur-xl',
+                s.place === 1 ? 'border-accent/60 bg-accent/[0.12]' : 'border-white/[0.07] bg-surface/90',
               )}
               style={{ animationDelay: `${300 + i * 60}ms` }}
             >

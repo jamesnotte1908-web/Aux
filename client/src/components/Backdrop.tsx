@@ -65,7 +65,7 @@ function LayerView({ k }: { k: Key }) {
     const c = VIBE_COLORS[vibe];
     return (
       <>
-        <ArtWall ids={artForVibe(vibe)} className="opacity-[0.28] saturate-[1.2]" speed={70} />
+        <ArtWall ids={artForVibe(vibe)} className="opacity-[0.28]" speed={70} />
         <div className="absolute inset-0" style={{ background: `linear-gradient(160deg, ${c.from}40, transparent 45%, ${c.to}30)` }} />
         <div className="absolute inset-0 bg-gradient-to-b from-bg/60 via-bg/80 to-bg" />
         <div className="absolute inset-0" style={{ background: glow(c.from, c.to, 1.2) }} />
@@ -99,7 +99,7 @@ export function BackdropProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={setCurrent}>
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg" aria-hidden="true">
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg [contain:strict] [transform:translateZ(0)]" aria-hidden="true">
         {layers.map((l) => (
           <div key={l.n} className="absolute inset-0 animate-fade-in">
             <LayerView k={l.key} />

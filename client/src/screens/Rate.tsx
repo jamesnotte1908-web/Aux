@@ -63,7 +63,7 @@ export function Rate({ state }: { state: ClientState }) {
                 <button
                   type="button"
                   onClick={tapToPlay}
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70"
                 >
                   <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent text-black shadow-xl">
                     <IconPlay width={28} height={28} className="ml-1" />
@@ -111,7 +111,7 @@ export function Rate({ state }: { state: ClientState }) {
 
       <div>
         {l.isYours ? (
-          <div className="relative flex min-h-[88px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-surface/75 text-center backdrop-blur-xl">
+          <div className="relative flex min-h-[88px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-surface/90 text-center">
             <span className="absolute inset-0 opacity-20" style={{ background: vibeGradient(r.prompt.vibe) }} aria-hidden="true" />
             <span className="text-gradient relative text-lg font-black" style={{ backgroundImage: vibeGradient(r.prompt.vibe, 90) }}>
               Your song
@@ -121,7 +121,7 @@ export function Rate({ state }: { state: ClientState }) {
         ) : l.canRate ? (
           <RatingBar value={local} onRate={rate} />
         ) : (
-          <div className="flex min-h-[88px] items-center justify-center rounded-2xl border border-line bg-surface/80 text-sm text-muted">
+          <div className="flex min-h-[88px] items-center justify-center rounded-2xl border border-line bg-surface/90 text-sm text-muted">
             Listen along
           </div>
         )}

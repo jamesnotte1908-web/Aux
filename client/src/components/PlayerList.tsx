@@ -30,7 +30,7 @@ export function PlayerList({
         return (
           <li
             key={p.id}
-            className="flex min-h-14 animate-fade-up items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface/75 px-3 py-2 backdrop-blur-xl"
+            className="flex min-h-14 animate-fade-up items-center gap-3 rounded-2xl border border-white/[0.07] bg-surface/90 px-3 py-2"
             style={{ animationDelay: `${Math.min(i, 8) * 30}ms` }}
           >
             <div className="relative">

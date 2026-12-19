@@ -53,7 +53,7 @@ function VibeMarquee() {
 
 function SampleRound() {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-surface/80 p-4 backdrop-blur-md">
+    <div className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-surface/90 p-4">
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full opacity-40 blur-3xl" style={{ background: vibeGradient('hype') }} />
       <div className="relative flex items-center justify-between">
         <span className="rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black" style={{ background: vibeGradient('hype') }}>
@@ -157,7 +157,7 @@ export function Landing() {
         )}
 
         {resumeCode && (
-          <div className="mb-5 flex animate-fade-up items-center gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-3 pl-4 backdrop-blur-md">
+          <div className="mb-5 flex animate-fade-up items-center gap-3 rounded-2xl border border-accent/30 bg-accent/10 p-3 pl-4">
             <Equalizer height={20} barWidth={3.5} gap={2.5} />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-bold">You're still in a game</p>
@@ -225,7 +225,7 @@ export function Landing() {
             spellCheck={false}
             inputMode="text"
             maxLength={ROOM_CODE_LENGTH + 2}
-            className="tabular h-[72px] w-full rounded-2xl border border-white/10 bg-white/[0.05] text-center text-[34px] font-extrabold uppercase tracking-[0.35em] backdrop-blur-md placeholder:text-[22px] placeholder:font-bold placeholder:tracking-[0.06em] placeholder:text-white/30 focus:border-accent focus:bg-white/[0.07] focus:outline-none"
+            className="tabular h-[72px] w-full rounded-2xl border border-white/10 bg-white/[0.05] text-center text-[34px] font-extrabold uppercase tracking-[0.35em] placeholder:text-[22px] placeholder:font-bold placeholder:tracking-[0.06em] placeholder:text-white/30 focus:border-accent focus:bg-white/[0.07] focus:outline-none"
           />
           <Button type="submit" disabled={!valid}>
             Join game

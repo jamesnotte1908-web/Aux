@@ -81,7 +81,7 @@ export function Reactions({ resetKey }: { resetKey: string }) {
             onClick={() => send(i)}
             aria-label={`React ${emoji}`}
             className={cx(
-              "flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-[24px] backdrop-blur-md",
+              "flex h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-[24px]",
               "transition-transform duration-100 select-none active:scale-125 active:bg-white/15",
             )}
           >

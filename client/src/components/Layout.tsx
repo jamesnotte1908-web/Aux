@@ -11,7 +11,7 @@ export function Screen({ children, className }: { children: ReactNode; className
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx('rounded-2xl border border-white/[0.07] bg-surface/75 shadow-lg shadow-black/20 backdrop-blur-xl', className)}>{children}</div>;
+  return <div className={cx('rounded-2xl border border-white/[0.07] bg-surface/90 shadow-lg shadow-black/20', className)}>{children}</div>;
 }
 
 export function Pill({ children, tone = 'default' }: { children: ReactNode; tone?: 'default' | 'accent' | 'danger' }) {

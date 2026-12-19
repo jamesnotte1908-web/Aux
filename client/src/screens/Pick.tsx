@@ -70,7 +70,7 @@ export function Pick({ state }: { state: ClientState }) {
 
   return (
     <div className="flex flex-1 flex-col gap-4 pb-4">
-      <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-surface/75 px-4 py-3.5 backdrop-blur-xl">
+      <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-surface/90 px-4 py-3.5">
         <span className="absolute inset-y-0 left-0 w-1" style={{ background: vibeGradient(r.prompt.vibe, 180) }} aria-hidden="true" />
         <div className="flex items-start justify-between gap-3">
           <div>
